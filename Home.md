@@ -1,0 +1,334 @@
+# Example Scenes Library
+
+Welcome to the AEB Example Scenes Library. This page provides a curated collection of simple, focused scenes, each designed to demonstrate a specific feature or architectural pattern within the Audio E-stim Bridge.
+
+Reading the technical specification is important, but the best way to learn is to experience these concepts in action. Load these scenes to feel how different components work together to create dynamic and interactive sensations.
+
+**How to Use These Examples:**
+1.  Click the "Click to view JSON" dropdown below the scene you want to try.
+2.  Copy the entire `.json` code block.
+3.  Paste it into a new plain text file and save it with a `.json` extension (e.g., `rhythmic-pulse.json`).
+4.  In AEB, go to the **Waveforms & Oscilloscope** tab and click `[ Load Scene ]` to load the file.
+
+---
+
+## 1. The Rhythmic Pulse
+
+This scene demonstrates the most fundamental concept in AEB: creating a rhythmic pulse using a System LFO.
+
+*   **Concept Demonstrated:** `System LFO` -> `Modulation Matrix` -> `Amplitude`
+*   **Core Principle:** To create a pulse that goes from silent to full, the wave's base `amplitude` is set to `0.0` and the modulation `mode` is set to `additive`. This scene also requires a **Primary Motion Source** to be active for any sound to be heard. The wave is on the **Ambient Channel** so the motion itself is not felt.
+
+### How It Works
+A sine wave is placed on the **Ambient Channel** with a base `amplitude` of `0.0`. A **System LFO** named "Pulse" creates the rhythm. A modulation rule `add`s the LFO's value to the amplitude, causing it to sweep cleanly from `0.0` to `1.0`.
+
+### How to Use
+1.  Load the scene.
+2.  Go to the **Looping & Motor** tab and click **`[ Start Motor Looping ]`**. This is required to make the system audible.
+3.  You will feel a smooth, pulsing sensation without any back-and-forth movement.
+4.  Go to the **Source Tuning** tab. Find the "Pulse" LFO and change its **Frequency** to alter the rhythm.
+
+<details>
+<summary>Click to view JSON for "The Rhythmic Pulse"</summary>
+
+```json
+{
+  "preset_metadata": {
+    "preset_name": "Example 1: The Rhythmic Pulse",
+    "author": "AEB Systems Architect",
+    "description": "Demonstrates the correct architectural pattern for a rhythmic pulse. The wave's base amplitude is 0.0 and the LFO is applied additively.",
+    "key_features": [
+      "System LFO modulating Amplitude",
+      "Additive modulation from a base of 0.0"
+    ]
+  },
+  "sound_waves": {
+    "left": [], "right": [],
+    "ambient": [
+      {
+        "type": "sine",
+        "frequency": 800.0,
+        "amplitude": 0.0,
+        "pan": 0.0
+      }
+    ]
+  },
+  "system_lfos": [
+    { "name": "Pulse", "frequency": 1.5, "waveform": "sine" }
+  ],
+  "modulation_matrix": [
+    {
+      "enabled": true,
+      "source": "System LFO: Pulse (Unipolar)",
+      "target": "ambient.0.amplitude",
+      "amount": 1.0,
+      "mode": "additive"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+## 2. Interactive Mode Toggle
+
+This scene demonstrates the basics of user interactivity using a Scene Hotkey for a non-motion effect.
+
+*   **Concept Demonstrated:** `Scene Hotkey` -> `Modulation Matrix` -> `Gate`
+*   **Core Principle:** This shows how a key press can trigger an effect. It uses the **Ambient Channel** and requires the **Internal Loop** to be active to produce sound.
+
+### How It Works
+Two sine waves are on the **Ambient Channel**. The first ("Base") is always on. The second ("Effect") is controlled by a **Scene Hotkey** (`G` key), which toggles its `gate` (on/off switch).
+
+### How to Use
+1.  Load the scene.
+2.  Go to the **Looping & Motor** tab and click **`[ Start Motor Looping ]`**. You will feel a constant, gentle sensation.
+3.  Press and hold the **`G`** key on your keyboard to activate the second layer.
+4.  Release the **`G`** key to turn it off.
+
+<details>
+<summary>Click to view JSON for "Interactive Mode Toggle"</summary>
+
+```json
+{
+  "preset_metadata": {
+    "preset_name": "Example 2: Interactive Mode Toggle",
+    "author": "AEB Systems Architect",
+    "description": "Demonstrates a Scene Hotkey on the Ambient channel. The Internal Loop must be active for audio to play.",
+    "key_features": [ "Scene Hotkey control", "Using the Ambient Channel" ]
+  },
+  "sound_waves": {
+    "left": [], "right": [],
+    "ambient": [
+      { "type": "sine", "frequency": 400.0, "amplitude": 0.7, "pan": 0.0 },
+      { "type": "sine", "frequency": 1200.0, "amplitude": 0.6, "pan": 0.0 }
+    ]
+  },
+  "hotkeys": [
+    { "name": "Toggle Effect", "key_combo": "g" }
+  ],
+  "modulation_matrix": [
+    {
+      "enabled": true,
+      "source": "Hotkey: Toggle Effect",
+      "target": "ambient.1.gate",
+      "amount": 1.0,
+      "mode": "set"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+## 3. Dynamic Speed Response
+
+This scene demonstrates how to create a sensation that responds to the *character* of your motion.
+
+*   **Concept Demonstrated:** `Primary Motion: Speed` -> `Modulation Matrix` -> `Frequency` & `Filter Cutoff`
+*   **Core Principle:** This introduces Analytical Motion Sources. Because this scene is fundamentally about motion, the waves are on the **Action Channels** and the `Internal: Loop` provides the motion.
+
+### How It Works
+This scene uses the `Internal: Loop` as its **Primary Motion Source**. Modulation rules use `Primary Motion: Speed` to analyze this motion. The rules link speed to the wave's frequency and filter cutoff, making the sound higher-pitched and brighter at higher speeds.
+
+### How to Use
+1.  Load the scene and click **Start Motor Looping** on the **Looping & Motor** tab.
+2.  You will feel a basic back-and-forth motion.
+3.  Decrease the **Static Loop Time** to make the motion faster.
+4.  Notice how the sensation becomes higher-pitched and "buzzier" at higher speeds.
+
+<details>
+<summary>Click to view JSON for "Dynamic Speed Response"</summary>
+
+```json
+{
+  "preset_metadata": {
+    "preset_name": "Example 3: Dynamic Speed Response",
+    "author": "AEB Systems Architect",
+    "description": "Demonstrates using an Analytical Motion Source ('Primary Motion: Speed') to make a scene's texture and tone react to the speed of the user's input.",
+    "key_features": [ "Primary Motion Source active", "Speed modulating Frequency & Filter" ]
+  },
+  "sound_waves": {
+    "left": [ { "type": "sawtooth", "frequency": 300.0, "amplitude": 1.0, "filter_enabled": true } ],
+    "right": [ { "type": "sawtooth", "frequency": 300.0, "amplitude": 1.0, "filter_enabled": true } ],
+    "ambient": []
+  },
+  "modulation_matrix": [
+    { "enabled": true, "source": "Primary Motion: Speed", "target": "left.0.frequency", "amount": 800.0, "mode": "additive" },
+    { "enabled": true, "source": "Primary Motion: Speed", "target": "right.0.frequency", "amount": 800.0, "mode": "additive" },
+    { "enabled": true, "source": "Primary Motion: Speed", "target": "left.0.filter_cutoff_frequency", "amount": 4000.0, "mode": "additive" },
+    { "enabled": true, "source": "Primary Motion: Speed", "target": "right.0.filter_cutoff_frequency", "amount": 4000.0, "mode": "additive" }
+  ]
+}
+```
+
+</details>
+
+---
+
+## 4. Multi-Stage Intensity Ramp
+
+This scene demonstrates how to create a simple state machine using a State Variable to evolve a scene through different phases.
+
+*   **Concept Demonstrated:** `State Variable` -> `Hotkey (add)` -> `Conditional Rules`
+*   **Core Principle:** This requires the **Internal Loop** to be active to hear the base sensation on the **Ambient Channel**. The pulsing effects use the correct `additive` mode pattern.
+
+### How It Works
+A base wave is placed on the **Ambient Channel**. The scene defines a variable called `Intensity`.
+*   A hotkey (`H`) adds `0.25` to the `State.Intensity` variable.
+*   Another hotkey (`R`) resets `State.Intensity` to `0.0`.
+*   Conditional rules check the value of `Intensity` and activate different pulsing LFOs by `add`ing to the wave's base amplitude.
+
+### How to Use
+1.  Load the scene and **start the Internal Loop**. You will feel a constant base sensation.
+2.  Press the **`H`** key twice. Notice the slow pulse begins.
+3.  Press the **`H`** key two more times. Notice the faster pulse begins.
+4.  Press the **`R`** key to reset the scene.
+
+<details>
+<summary>Click to view JSON for "Multi-Stage Intensity Ramp"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 4: Multi-Stage Intensity Ramp",
+        "author": "AEB Systems Architect",
+        "description": "Demonstrates a State Variable as a simple state machine on the Ambient channel. The Internal Loop must be active to hear the audio.",
+        "key_features": [ "State Variables", "Conditional Modulation Rules" ]
+    },
+    "sound_waves": {
+        "left": [], "right": [],
+        "ambient": [
+            { "type": "sine", "frequency": 500, "amplitude": 0.5, "pan": 0.0, "comment": "Base amplitude is 0.5" }
+        ]
+    },
+    "hotkeys": [
+        { "name": "Increase Intensity", "key_combo": "h" },
+        { "name": "Reset Intensity", "key_combo": "r" }
+    ],
+    "system_lfos": [
+        { "name": "Slow Pulse", "frequency": 1.0 },
+        { "name": "Fast Pulse", "frequency": 4.0 }
+    ],
+    "modulation_matrix": [
+        { "enabled": true, "source": "Hotkey: Increase Intensity", "target": "State.Intensity.add", "amount": 0.25, "clamp_max": 1.0 },
+        { "enabled": true, "source": "Hotkey: Reset Intensity", "target": "State.Intensity.set", "amount": 0.0 },
+        {
+            "enabled": true, "source": "System LFO: Slow Pulse (Unipolar)", "target": "ambient.0.amplitude", "amount": 0.4, "mode": "additive",
+            "conditions": [
+                { "source": "State.Intensity", "operator": ">", "threshold": 0.4 },
+                { "source": "State.Intensity", "operator": "<", "threshold": 0.8 }
+            ]
+        },
+        {
+            "enabled": true, "source": "System LFO: Fast Pulse (Unipolar)", "target": "ambient.0.amplitude", "amount": 0.5, "mode": "additive",
+            "conditions": [ { "source": "State.Intensity", "operator": ">", "threshold": 0.8 } ]
+        }
+    ]
+}
+```
+
+</details>
+
+---
+
+## 5. Advanced Generative Motion
+
+This scene demonstrates using a System LFO to create a custom, autonomous motion pattern, bypassing the standard `Internal: Loop`.
+
+*   **Concept Demonstrated:** `System LFO` -> `Modulation Matrix` -> `Internal: Primary Motion Driver`
+*   **Core Principle:** Because this LFO acts as a **Primary Motion Source**, the waves are on the **Action Channels** and Volume Ramping is automatically active.
+
+### How It Works
+The `Internal: Loop` is off. A `sawtooth` **System LFO** is created. A modulation rule targets the special `Internal: Primary Motion Driver.value`, which has the highest priority for controlling the main panner. Feeding the sawtooth LFO into this driver creates a "stroking" motion that slowly pans one way and instantly resets.
+
+### How to Use
+1.  Load the scene. The motion will start automatically.
+2.  Observe the panning sensation: a slow "push" from left to right, which then resets.
+3.  Go to the **Source Tuning** tab and change the "Stroker" LFO's **Waveform** to `triangle` for a classic back-and-forth.
+
+<details>
+<summary>Click to view JSON for "Advanced Generative Motion"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 5: Advanced Generative Motion",
+        "author": "AEB Systems Architect",
+        "description": "Demonstrates using a System LFO to drive the 'Internal: Primary Motion Driver' to create custom, non-sinusoidal motion patterns like stroking.",
+        "key_features": [ "Internal: Primary Motion Driver", "LFO-driven Panning" ]
+    },
+    "sound_waves": {
+        "left": [ { "type": "sine", "frequency": 600 } ],
+        "right": [ { "type": "sine", "frequency": 600 } ],
+        "ambient": []
+    },
+    "system_lfos": [
+        { "name": "Stroker", "frequency": 0.5, "waveform": "sawtooth" }
+    ],
+    "modulation_matrix": [
+        { "enabled": true, "source": "System LFO: Stroker (Unipolar)", "target": "Internal: Primary Motion Driver.value", "amount": 1.0, "mode": "set" }
+    ]
+}
+```
+
+</details>
+
+---
+
+## 6. Conditional Logic Engine
+
+This scene demonstrates meta-modulation, where modulation rules enable or disable other rules, creating a conditional logic system.
+
+*   **Concept Demonstrated:** `Modulation Rule` -> `Modulation Matrix` -> `modulation_matrix.X.enabled`
+*   **Core Principle:** This showcases the matrix as a true logic engine. It requires an active **Primary Motion Source** so that `Primary Motion: Speed` has a value to check.
+
+### How It Works
+This scene is designed to add a pulsing effect only when the user is moving quickly.
+*   **Rule 3 (The Effect):** This rule is disabled by default. It links a "Pulse" LFO to the master amplitude.
+*   **Rule 1 (The "On" Switch):** Its `condition` checks if `Primary Motion: Speed` is high. If true, it `set`s `modulation_matrix.2.enabled` to `1.0`, turning Rule 3 ON.
+*   **Rule 2 (The "Off" Switch):** Its `condition` checks if `Primary Motion: Speed` is low. If true, it `set`s `modulation_matrix.2.enabled` to `0.0`, turning Rule 3 OFF. This demonstrates the **Reversibility Principle**.
+
+### How to Use
+1.  Load the scene and start the **Internal Loop**. Set **Static Loop Time** to a slow value, like `2.0`. You will feel a smooth sensation.
+2.  Decrease the **Static Loop Time** to a fast value, like `0.2`.
+3.  Notice that as the speed increases, a distinct pulse is automatically added. Slow the loop back down, and the pulse will disappear.
+
+<details>
+<summary>Click to view JSON for "Conditional Logic Engine"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 6: Conditional Logic Engine",
+        "author": "AEB Systems Architect",
+        "description": "Demonstrates meta-modulation, where rules enable/disable other rules based on conditions. This creates an effect that only activates during high-speed movement.",
+        "key_features": [ "Meta-Modulation", "Conditional Logic" ]
+    },
+    "sound_waves": {
+        "left": [ { "type": "sine", "frequency": 600 } ],
+        "right": [ { "type": "sine", "frequency": 600 } ],
+        "ambient": []
+    },
+    "system_lfos": [ { "name": "Pulse", "frequency": 5.0 } ],
+    "modulation_matrix": [
+        {
+            "enabled": true, "target": "modulation_matrix.2.enabled", "amount": 1.0, "mode": "set",
+            "conditions": [ { "source": "Primary Motion: Speed", "operator": ">", "threshold": 0.6 } ]
+        },
+        {
+            "enabled": true, "target": "modulation_matrix.2.enabled", "amount": 0.0, "mode": "set",
+            "conditions": [ { "source": "Primary Motion: Speed", "operator": "<", "threshold": 0.4 } ]
+        },
+        {
+            "enabled": false, "source": "System LFO: Pulse (Unipolar)", "target": "Master.left_amplitude", "amount": 0.5, "mode": "multiplicative"
+        }
+    ]
+}
+```
+
+</details>
