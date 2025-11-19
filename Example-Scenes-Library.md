@@ -1,5 +1,3 @@
-# Example Scenes Library
-
 Welcome to the AEB Example Scenes Library. This page provides a curated collection of simple, focused scenes, each designed to demonstrate a specific feature or architectural pattern within the Audio E-stim Bridge.
 
 Reading the technical specification is important, but the best way to learn is to experience these concepts in action. Load these scenes to feel how different components work together to create dynamic and interactive sensations.
