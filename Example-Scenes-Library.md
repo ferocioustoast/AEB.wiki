@@ -229,8 +229,7 @@ A base wave is placed on the **Ambient Channel**. The scene defines a variable c
             "conditions": [ { "source": "State.Intensity", "operator": ">", "threshold": 0.8 } ]
         }
     ]
-}
-```
+}```
 
 </details>
 
@@ -362,6 +361,85 @@ A constant, smooth `sine` wave provides the base sensation on the Action Channel
             "comment": "THE SWITCH. When the hotkey is pressed, this rule enables Rule 1."
         }
     ]
+}
+```
+
+</details>
+
+---
+
+## 7. Hybrid Layered Rendering
+
+This scene demonstrates the powerful `"layered"` `panning_law`, which separates waves into **Moving Layers** and stationary **Zonal Layers**.
+
+*   **Concept Demonstrated:** `"layered"` `panning_law`, Moving vs. Zonal Layers, `spatial_mapping`
+*   **Core Principle:** Waves *without* `spatial_mapping` are panned by the main motion source. Waves *with* `spatial_mapping` enabled bypass the panner and have their volume controlled by positional curves, creating stationary effects.
+
+### How It Works
+The `panning_law` is set to `"layered"`.
+*   **Moving Layer:** A sharp `sawtooth` wave on the Right channel has no `spatial_mapping`. This creates a distinct, moving point of contact.
+*   **Zonal Layer:** A smooth `sine` wave on the Left channel has `spatial_mapping` enabled. Its curves are shaped like a bell, making it fade in only when the Moving Layer is in the center of its path.
+
+### How to Use
+1.  Load the scene and **start the Internal Loop**.
+2.  Focus on the sensation. You will feel a sharp, frictional texture moving back and forth.
+3.  Pay attention to what happens when the sharp texture reaches the *middle* of its path. A deep, smooth, foundational pressure will swell up and then fade away as the sharp point moves on.
+
+<details>
+<summary>Click to view JSON for "Hybrid Layered Rendering"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 7: Hybrid Layered Rendering",
+        "author": "AEB Systems Architect",
+        "description": "Demonstrates the 'layered' panning law, where a moving wave reveals a stationary zonal wave. This is the core of creating complex, physically-modeled sensations.",
+        "key_features": [
+            "panning_law: layered",
+            "Moving Layer (no spatial_mapping)",
+            "Zonal Layer (spatial_mapping enabled)"
+        ]
+    },
+    "panning_law": "layered",
+    "sound_waves": {
+        "left": [
+            {
+                "type": "sine",
+                "frequency": 600,
+                "amplitude": 0.7,
+                "pan": 0.0,
+                "comment": "ZONAL LAYER ('The Interior'): This smooth wave only appears in the center.",
+                "spatial_mapping": {
+                    "enabled": true,
+                    "left_curve": [
+                        [0.0, 0.0],
+                        [0.2, 0.0],
+                        [0.5, 1.0],
+                        [0.8, 0.0],
+                        [1.0, 0.0]
+                    ],
+                    "right_curve": [
+                        [0.0, 0.0],
+                        [0.2, 0.0],
+                        [0.5, 1.0],
+                        [0.8, 0.0],
+                        [1.0, 0.0]
+                    ]
+                }
+            }
+        ],
+        "right": [
+            {
+                "type": "sawtooth",
+                "frequency": 900,
+                "amplitude": 0.8,
+                "comment": "MOVING LAYER ('The Point'): This sharp wave moves back and forth.",
+                "spatial_mapping": null
+            }
+        ],
+        "ambient": []
+    },
+    "modulation_matrix": []
 }
 ```
 
