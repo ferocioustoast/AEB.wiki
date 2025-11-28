@@ -128,7 +128,7 @@ Two sine waves are on the **Ambient Channel**. The first ("Base") is always on. 
 This scene demonstrates how to create a sensation that responds to the *character* of your motion.
 
 *   **Concept Demonstrated:** `Primary Motion: Speed` -> `Modulation Matrix` -> `Frequency` & `Filter Cutoff`
-*   **Core Principle:** This introduces Analytical Motion Sources. Because this scene is fundamentally about motion, the waves are on the **Action Channels** and the `Internal: Loop` provides the motion.
+*   **Core Principle:** This utilizes instantaneous motion analysis. Because this scene is fundamentally about motion, the waves are on the **Action Channels** and the `Internal: Loop` provides the motion.
 
 ### How It Works
 This scene uses the `Internal: Loop` as its **Primary Motion Source**. Modulation rules use `Primary Motion: Speed` to analyze this motion. The rules link speed to the wave's frequency and filter cutoff, making the sound higher-pitched and brighter at higher speeds.
@@ -438,6 +438,681 @@ The `panning_law` is set to `"layered"`.
         "ambient": []
     },
     "modulation_matrix": []
+}
+```
+
+</details>
+
+---
+
+## 8. Pneumatic Compression (Velocity)
+
+This scene demonstrates the **"Pneumatic"** effect using the continuous `Primary Motion: Velocity` source. It simulates the feeling of pushing against resistance.
+
+*   **Concept Demonstrated:** `Primary Motion: Velocity` -> `Modulation Matrix` -> `Filter Cutoff`
+*   **Core Principle:** Velocity is **Negative** during insertion (1.0 -> 0.0) and **Positive** during withdrawal (0.0 -> 1.0). By modulating the filter cutoff, we can make the sound "muffle" (darken) when pushing in, and "open up" (brighten) when pulling out.
+
+### How It Works
+A `sawtooth` wave with a `lowpass` filter is used.
+*   **Base Cutoff:** Set to `2000 Hz`.
+*   **Rule:** `Primary Motion: Velocity` modulates the cutoff by `+1500.0 Hz` (Additive).
+*   **Result:**
+    *   **Insertion (Vel -1.0):** Cutoff drops to ~500Hz (Muffled/Dark).
+    *   **Withdrawal (Vel +1.0):** Cutoff rises to ~3500Hz (Bright/Sharp).
+
+### How to Use
+1.  Load the scene and **start the Internal Loop**.
+2.  Focus on the tone of the sensation.
+3.  Notice how the texture feels heavier and smoother when the motion moves "in," and sharper/lighter when moving "out."
+
+<details>
+<summary>Click to view JSON for "Pneumatic Compression"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 8: Pneumatic Compression",
+        "author": "AEB Systems Architect",
+        "description": "Uses Velocity to modulate filter cutoff. Creates a muffled, compressed sensation on insertion (negative velocity) and a bright, open sensation on withdrawal (positive velocity).",
+        "key_features": [
+            "Primary Motion: Velocity",
+            "Direction-dependent texture",
+            "Pneumatic feel"
+        ]
+    },
+    "sound_waves": {
+        "left": [
+            {
+                "type": "sawtooth",
+                "frequency": 400.0,
+                "amplitude": 0.8,
+                "filter_enabled": true,
+                "filter_cutoff_frequency": 2000.0,
+                "filter_resonance_q": 2.0
+            }
+        ],
+        "right": [
+            {
+                "type": "sawtooth",
+                "frequency": 400.0,
+                "amplitude": 0.8,
+                "filter_enabled": true,
+                "filter_cutoff_frequency": 2000.0,
+                "filter_resonance_q": 2.0
+            }
+        ],
+        "ambient": []
+    },
+    "modulation_matrix": [
+        {
+            "enabled": true,
+            "source": "Primary Motion: Velocity",
+            "target": "left.0.filter_cutoff_frequency",
+            "amount": 1500.0,
+            "mode": "additive"
+        },
+        {
+            "enabled": true,
+            "source": "Primary Motion: Velocity",
+            "target": "right.0.filter_cutoff_frequency",
+            "amount": 1500.0,
+            "mode": "additive"
+        }
+    ]
+}
+```
+
+</details>
+
+---
+
+## 9. The Suction Seal (One-Way Texture)
+
+This scene demonstrates how to use `Clamp Min` with Velocity to create a **One-Way Effect** that only activates during withdrawal.
+
+*   **Concept Demonstrated:** `Primary Motion: Velocity` -> `Clamp Min` -> `Suction`
+*   **Core Principle:** By clamping the Velocity signal to a minimum of `0.0`, we ignore the negative (insertion) stroke entirely. The effect only "hears" the positive (withdrawal) stroke.
+
+### How It Works
+A base `sine` wave provides movement. A `pink_noise` wave is added to the **Ambient Channel** with `0.0` amplitude.
+*   **Rule:** `Primary Motion: Velocity` adds to the noise amplitude.
+*   **Clamp:** `Clamp Min` is set to `0.0`.
+*   **Result:**
+    *   **Insertion (Vel -1.0):** Signal is clamped to 0. Noise remains silent.
+    *   **Withdrawal (Vel +1.0):** Signal is passed. Noise swells to full volume.
+
+### How to Use
+1.  Load the scene and **start the Internal Loop**.
+2.  You will feel the smooth sine wave moving back and forth.
+3.  Notice that a distinct "whoosh" of static (suction) appears *only* when the motion is pulling "out" (away from base), and silence when pushing "in".
+
+<details>
+<summary>Click to view JSON for "The Suction Seal"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 9: The Suction Seal",
+        "author": "AEB Systems Architect",
+        "description": "Uses Velocity with 'Clamp Min' to create a one-way effect. A noise layer swells only during the withdrawal stroke, creating a suction sensation.",
+        "key_features": [
+            "One-Way Texture",
+            "Clamp Min logic",
+            "Suction simulation"
+        ]
+    },
+    "sound_waves": {
+        "left": [ { "type": "sine", "frequency": 600.0, "amplitude": 0.7 } ],
+        "right": [ { "type": "sine", "frequency": 600.0, "amplitude": 0.7 } ],
+        "ambient": [
+            {
+                "type": "pink_noise",
+                "frequency": 1000.0,
+                "amplitude": 0.0,
+                "comment": "Suction Noise (Starts Silent)"
+            }
+        ]
+    },
+    "modulation_matrix": [
+        {
+            "enabled": true,
+            "source": "Primary Motion: Velocity",
+            "target": "ambient.0.amplitude",
+            "amount": 1.0,
+            "mode": "additive",
+            "clamp_min": 0.0,
+            "comment": "Adds volume only when Velocity is POSITIVE (Withdrawal)"
+        }
+    ]
+}
+```
+
+</details>
+
+---
+
+## 10. Somatic Excitation (Thermodynamic Build-up)
+
+This scene demonstrates the **System Excitation** source, which mimics biological arousal. It fills up slowly when motion is fast and "holds its breath" when motion pauses.
+
+*   **Concept Demonstrated:** `Internal: System Excitation` -> `Modulation Matrix` -> `LFO Depth`
+*   **Core Principle:** This allows a scene to evolve naturally over a session without a pre-programmed script. The scene becomes "wilder" the longer and faster you play.
+
+### How It Works
+A base `sine` wave provides the main sensation.
+*   **The Effect:** A "Wobble" LFO is configured but starts with `depth: 0.0`, so it has no effect.
+*   **The Logic:** As you increase the motion speed, `System Excitation` charges up. This value modulates the `lfo_depth` from `0.0` to `0.8`.
+*   **The Physics:** We configure a fast buildup (30s) and a specific **Cooldown Hold** (5s).
+
+### How to Use
+1.  Load the scene and **start the Internal Loop** at a slow speed. It feels steady.
+2.  **Speed Up:** Lower the `Static Loop Time` to `0.2s`.
+3.  **Wait:** You will feel the wobble slowly fade in over about 30 seconds as the "heat" builds.
+4.  **Pause:** Stop the loop. The wobble will **hold** for 5 seconds (simulating lingering intensity) before fading out.
+
+<details>
+<summary>Click to view JSON for "Somatic Excitation"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 10: Somatic Excitation",
+        "author": "AEB Systems Architect",
+        "description": "Demonstrates the 'Thermodynamic' engine. As you move faster, 'System Excitation' builds up, introducing a wobble LFO. When you stop, the effect lingers before cooling down.",
+        "key_features": [
+            "Internal: System Excitation",
+            "Dynamic LFO Depth",
+            "Thermodynamic Cooldown Hold"
+        ]
+    },
+    "sound_waves": {
+        "left": [ { "type": "sine", "frequency": 600.0, "amplitude": 0.8, "lfo_enabled": true, "lfo_depth": 0.0 } ],
+        "right": [ { "type": "sine", "frequency": 600.0, "amplitude": 0.8, "lfo_enabled": true, "lfo_depth": 0.0 } ],
+        "ambient": []
+    },
+    "system_lfos": [
+        { "name": "Wobble", "frequency": 6.0, "waveform": "sine" }
+    ],
+    "somatic_excitation_buildup_s": 30.0,
+    "somatic_excitation_decay_s": 10.0,
+    "somatic_excitation_cooldown_s": 5.0,
+    "modulation_matrix": [
+        {
+            "enabled": true,
+            "source": "Internal: System Excitation",
+            "target": "left.0.lfo_depth",
+            "amount": 0.8,
+            "mode": "set",
+            "comment": "Sets LFO depth based on Excitation level."
+        }
+    ]
+}
+```
+
+</details>
+
+---
+
+## 11. Kinetic Stress (Reactive Texture)
+
+This scene demonstrates **Kinetic Stress**, a source that reacts to mechanical "jolt" or harsh acceleration.
+
+*   **Concept Demonstrated:** `Internal: Kinetic Stress` -> `Modulation Matrix` -> `Noise Amplitude`
+*   **Core Principle:** This simulates friction or mechanical stress. Smooth motions feel lubricated/clean. Jerky, sudden motions generate "heat" or "grit."
+
+### How It Works
+A smooth `sine` wave provides the base motion. A `white_noise` layer sits silently on top (`amplitude: 0.0`).
+*   **The Logic:** The `Kinetic Stress` source monitors the *acceleration* of the input.
+*   **The Trigger:** Smooth sine-wave motion generates very little stress. Sharp direction changes (Square wave) or rapid start/stops generate high stress.
+*   **The Result:** High stress boosts the noise amplitude, creating a burst of static on impact.
+
+### How to Use
+1.  Load the scene and **start the Internal Loop** with `Motion Waveform: sine`. It feels smooth.
+2.  Change **Motion Waveform** to `square`.
+3.  **Feel the Impact:** Every time the position "snaps" to a new location, you will feel a sharp burst of static texture, simulating a hard physical impact.
+
+<details>
+<summary>Click to view JSON for "Kinetic Stress"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 11: Kinetic Stress",
+        "author": "AEB Systems Architect",
+        "description": "Demonstrates 'Kinetic Stress', which detects harsh acceleration. Smooth sine motion is clean. Square wave motion triggers bursts of noise, simulating friction or impact.",
+        "key_features": [
+            "Internal: Kinetic Stress",
+            "Reactive Texture",
+            "Impact Simulation"
+        ]
+    },
+    "sound_waves": {
+        "left": [
+            { "type": "sine", "frequency": 500.0, "amplitude": 0.8 },
+            { "type": "white_noise", "amplitude": 0.0, "comment": "Friction Layer" }
+        ],
+        "right": [
+            { "type": "sine", "frequency": 500.0, "amplitude": 0.8 },
+            { "type": "white_noise", "amplitude": 0.0, "comment": "Friction Layer" }
+        ],
+        "ambient": []
+    },
+    "somatic_stress_attack_s": 0.05,
+    "somatic_stress_release_s": 0.3,
+    "modulation_matrix": [
+        {
+            "enabled": true,
+            "source": "Internal: Kinetic Stress",
+            "target": "left.1.amplitude",
+            "amount": 1.0,
+            "mode": "additive"
+        },
+        {
+            "enabled": true,
+            "source": "Internal: Kinetic Stress",
+            "target": "right.1.amplitude",
+            "amount": 1.0,
+            "mode": "additive"
+        }
+    ]
+}
+```
+
+</details>
+
+---
+
+## 12. The Doppler Siren (Shear)
+
+This scene uses **Internal: Shear** to create a directional pitch shift. It proves that the system tracks *direction* (Shear) differently than *position*.
+
+*   **Concept Demonstrated:** `Internal: Shear` -> `Frequency`
+*   **Motion:** Continuous Sine Wave.
+*   **The Effect:**
+    *   **Shear** is directional. It goes Positive when moving one way, and Negative when moving the other.
+    *   Unlike Position (which sweeps Low -> High -> Low), Shear stays **High** for the entire stroke in one direction, then flips to **Low** for the entire stroke back.
+    *   **Result:** It sounds like a siren or a doppler effect. High pitch for half the cycle, Low pitch for half the cycle.
+
+### How to Use
+1.  Load the scene and **start the Internal Loop**.
+2.  **Listen:** You will hear the pitch flip-flop.
+    *   **Going Right:** Pitch shifts UP and stays there.
+    *   **Going Left:** Pitch shifts DOWN and stays there.
+3.  This confirms the physics engine is tracking the drag force directionally.
+
+<details>
+<summary>Click to view JSON for "The Doppler Siren"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 12: The Doppler Siren",
+        "author": "AEB Systems Architect",
+        "description": "Demonstrates Shear (Directional Drag). Pitch shifts UP during the forward stroke and DOWN during the return stroke, creating a distinct two-tone siren effect distinct from position.",
+        "key_features": [
+            "Internal: Shear",
+            "Directional Pitch Shifting",
+            "Doppler Effect"
+        ]
+    },
+    "loop_motion_type": "sine",
+    "static_loop_time_s": 1.0,
+    "sound_waves": {
+        "left": [ { "type": "sine", "frequency": 500.0, "amplitude": 0.8 } ],
+        "right": [ { "type": "sine", "frequency": 500.0, "amplitude": 0.8 } ],
+        "ambient": []
+    },
+    "internal_tension_limit": 0.1,
+    "internal_tension_release_rate": 0.1,
+    "modulation_matrix": [
+        {
+            "enabled": true,
+            "source": "Internal: Shear",
+            "target": "left.0.frequency",
+            "amount": 300.0,
+            "mode": "additive"
+        },
+        {
+            "enabled": true,
+            "source": "Internal: Shear",
+            "target": "right.0.frequency",
+            "amount": 300.0,
+            "mode": "additive"
+        }
+    ]
+}
+```
+
+</details>
+
+---
+
+## 13. The Concrete Scraper (Tension)
+
+This scene uses **Internal: Tension** to simulate dragging a heavy object.
+
+*   **Concept Demonstrated:** `Internal: Tension` -> `Noise Amplitude`
+*   **Motion:** Triangle Wave (Constant speed).
+*   **The Effect:**
+    *   **Tension** measures the magnitude of the drag.
+    *   During the stroke, tension saturates (hits the limit) and stays high.
+    *   **The Turnaround:** When the direction reverses, tension *must* cross through zero.
+    *   **Result:** You hear constant static noise (dragging) that briefly **ducks to silence** exactly when the direction changes. This "dip" proves the physics model is calculating the moment of zero-tension during the turnaround.
+
+### How to Use
+1.  Load the scene and **start the Internal Loop**.
+2.  **Listen:** You will hear a constant "shhhh" noise.
+3.  **Focus on the Turnaround:** Listen for the brief "gap" or "dip" in the noise every time the sound bounces from one ear to the other. That gap is the tension resetting as the direction flips.
+
+<details>
+<summary>Click to view JSON for "The Concrete Scraper"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 13: The Concrete Scraper",
+        "author": "AEB Systems Architect",
+        "description": "Demonstrates Tension (Drag Magnitude). Noise is audible during the stroke (high tension) but dips to silence momentarily at the turnaround points, simulating the loss of friction when reversing direction.",
+        "key_features": [
+            "Internal: Tension",
+            "Turnaround Detection",
+            "Friction Simulation"
+        ]
+    },
+    "loop_motion_type": "triangle",
+    "static_loop_time_s": 1.0,
+    "sound_waves": {
+        "left": [
+            { "type": "sine", "frequency": 200.0, "amplitude": 0.5 },
+            { "type": "pink_noise", "amplitude": 0.0, "comment": "Friction Layer" }
+        ],
+        "right": [
+            { "type": "sine", "frequency": 200.0, "amplitude": 0.5 },
+            { "type": "pink_noise", "amplitude": 0.0, "comment": "Friction Layer" }
+        ],
+        "ambient": []
+    },
+    "internal_tension_limit": 0.05,
+    "internal_tension_release_rate": 0.1,
+    "modulation_matrix": [
+        {
+            "enabled": true,
+            "source": "Internal: Tension",
+            "target": "left.1.amplitude",
+            "amount": 1.0,
+            "mode": "set"
+        },
+        {
+            "enabled": true,
+            "source": "Internal: Tension",
+            "target": "right.1.amplitude",
+            "amount": 1.0,
+            "mode": "set"
+        }
+    ]
+}
+```
+
+</details>
+
+---
+
+## 14. Manual Pneumatics (Bipolar Splitting)
+
+This scene demonstrates how to manually utilize the **Bipolar** nature of the `V-A0` (Pneumatics) axis. It shows how to split a single source into two distinct effects based on direction.
+
+*   **Concept Demonstrated:** `TCode: V-A0` -> `Modulation Matrix` -> Bipolar Splitting
+*   **Core Principle:** `V-A0` is **Negative** on insertion and **Positive** on withdrawal. We use this to drive two different parameters simultaneously.
+
+### How It Works
+A textured `sawtooth` wave is used with a Lowpass filter enabled.
+*   **Rule 1 (The Filter):** Targets `filter_cutoff`. Since `V-A0` goes negative on insertion, adding it to the cutoff *subtracts* frequency, creating a muffling effect as you push in.
+*   **Rule 2 (The Boost):** Targets `amplitude`. We set `clamp_min` to `0.0`. This ignores the negative insertion stroke entirely, and only boosts the volume during the positive suction/withdrawal stroke.
+
+### How to Use
+1.  Load the scene and **start the Internal Loop**.
+2.  **Listen:**
+    *   **Push In:** The sound gets duller and darker (Muffled).
+    *   **Pull Out:** The sound gets brighter and louder (Suction).
+3.  This manual approach allows you to map these forces to *any* parameter (e.g., Pitch, Distortion) instead of just volume/filter.
+
+<details>
+<summary>Click to view JSON for "Manual Pneumatics"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 14: Manual Pneumatics",
+        "author": "AEB Systems Architect",
+        "description": "Demonstrates manual handling of the Bipolar V-A0 axis. It maps Negative values (Insertion) to Filter Cutoff for muffling, and Positive values (Withdrawal) to Amplitude for suction.",
+        "key_features": [
+            "TCode: V-A0 (Pneumatics)",
+            "Bipolar Signal Splitting",
+            "Physics-driven Sound Design"
+        ]
+    },
+    "sound_waves": {
+        "left": [
+            {
+                "type": "sawtooth",
+                "frequency": 600.0,
+                "amplitude": 0.5,
+                "filter_enabled": true,
+                "filter_cutoff_frequency": 4000.0,
+                "filter_resonance_q": 2.0,
+                "comment": "Textured wave with headroom for boosting."
+            }
+        ],
+        "right": [
+            {
+                "type": "sawtooth",
+                "frequency": 600.0,
+                "amplitude": 0.5,
+                "filter_enabled": true,
+                "filter_cutoff_frequency": 4000.0,
+                "filter_resonance_q": 2.0,
+                "comment": "Textured wave with headroom for boosting."
+            }
+        ],
+        "ambient": []
+    },
+    "vas_va0_smoothing": 0.1,
+    "modulation_matrix": [
+        {
+            "enabled": true,
+            "source": "TCode: V-A0",
+            "target": "left.0.filter_cutoff_frequency",
+            "amount": 3000.0,
+            "mode": "additive",
+            "comment": "BIPOLAR: Negative V-A0 subtracts from cutoff (Muffle). Positive adds (Brighten)."
+        },
+        {
+            "enabled": true,
+            "source": "TCode: V-A0",
+            "target": "right.0.filter_cutoff_frequency",
+            "amount": 3000.0,
+            "mode": "additive",
+            "comment": "BIPOLAR: Negative V-A0 subtracts from cutoff (Muffle). Positive adds (Brighten)."
+        },
+        {
+            "enabled": true,
+            "source": "TCode: V-A0",
+            "target": "left.0.amplitude",
+            "amount": 0.5,
+            "mode": "additive",
+            "clamp_min": 0.0,
+            "comment": "UNIPOLAR: Clamp Min 0.0 ensures we only boost volume on Withdrawal (Positive)."
+        },
+        {
+            "enabled": true,
+            "source": "TCode: V-A0",
+            "target": "right.0.amplitude",
+            "amount": 0.5,
+            "mode": "additive",
+            "clamp_min": 0.0,
+            "comment": "UNIPOLAR: Clamp Min 0.0 ensures we only boost volume on Withdrawal (Positive)."
+        }
+    ]
+}
+```
+
+</details>
+
+---
+
+## 15. Physics Demo: Elasticity & Impact
+
+This scene demonstrates the two physics engines working in tandem to simulate a heavy, elastic object.
+
+*   **Concept Demonstrated:** `Transient Impulse` (Impact) + `Spatial Phase Displacement` (Elasticity).
+*   **Core Principle:**
+    *   **Elasticity:** We modulate `spatial_phase_offset` with `Speed` using a **Negative** amount. This causes the sensation to "tear apart" or gap in the middle where speed is highest, and fuse back together at the ends where speed is zero.
+    *   **Impact:** We use `Transient Impulse` to drive a sub-bass thud on the Ambient channel. This triggers only on **Jolt** (direction change/acceleration spike).
+
+### How It Works
+*   **Motion:** A `sine` wave loop. Speed is highest in the center, zero at the ends.
+*   **The Tear:** As the motion accelerates toward the center, the Phase Offset goes negative, creating a momentary gap in sensation (stretching to the breaking point).
+*   **The Thud:** As the motion slows and reverses at the ends, the "stretch" relaxes (solidifying the sensation), immediately followed by a physics-based "Thud" from the Ambient channel as the direction changes.
+
+### How to Use
+1.  Load the scene and **start the Internal Loop**.
+2.  **Feel the Middle:** Notice how the sensation feels "thin" or broken in the fast center of the stroke.
+3.  **Feel the Ends:** Notice how it becomes "solid" at the turnaround, accompanied by a deep, resonant thud.
+4.  **Experiment:** Go to **Modulation Matrix**. Change the `spatial_phase_offset` amount from `-0.4` (Tear) to `0.4` (Smear). Now the object will feel "fat" or wide in the middle instead of broken.
+
+<details>
+<summary>Click to view JSON for "Physics Demo: Elasticity & Impact"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 15: Physics Demo (Elasticity & Impact)",
+        "author": "AEB Systems Architect",
+        "description": "Demonstrates the Physics Engine. 1. Speed causes the sensation to 'tear' apart (Elasticity). 2. Direction changes trigger a sub-bass thud (Transient Impulse).",
+        "key_features": [
+            "Internal: Transient Impulse",
+            "Dynamic Phase Displacement",
+            "Mass-Spring-Damper Physics"
+        ]
+    },
+    "loop_motion_type": "sine",
+    "static_loop_time_s": 0.8,
+    "impulse_mass": 0.5,
+    "impulse_spring": 80.0,
+    "impulse_damping": 5.0,
+    "sound_waves": {
+        "left": [
+            { "type": "sine", "frequency": 600.0, "amplitude": 0.8, "pan": -1.0 }
+        ],
+        "right": [
+            { "type": "sine", "frequency": 600.0, "amplitude": 0.8, "pan": 1.0 }
+        ],
+        "ambient": [
+            {
+                "type": "sine",
+                "frequency": 100.0,
+                "amplitude": 0.0,
+                "pan": 0.0,
+                "comment": "THE CHASSIS: This low wave only rings on impact."
+            }
+        ]
+    },
+    "modulation_matrix": [
+        {
+            "enabled": true,
+            "source": "Internal: Transient Impulse",
+            "target": "ambient.0.amplitude",
+            "amount": 1.0,
+            "mode": "set",
+            "comment": "Maps the physics ripple to the chassis sound."
+        },
+        {
+            "enabled": true,
+            "source": "Primary Motion: Speed",
+            "target": "Master.spatial_phase_offset",
+            "amount": -0.4,
+            "mode": "set",
+            "comment": "Negative offset TEARS the sensation apart at high speeds."
+        }
+    ]
+}
+```
+
+</details>
+
+---
+
+## 16. The Living Drone (Organic Drift)
+
+This scene demonstrates the **"Drift"** engine. Unlike an LFO which repeats perfectly, Drift wanders aimlessly like wind or tide. This is essential for long sessions to prevent the brain from filtering out the sensation ("habituation").
+
+*   **Concept Demonstrated:** `Internal: Drift` -> `Filter Cutoff` & `Pan`
+*   **Core Principle:** We use Drift to subtly shift the **texture** (Filter) and **location** (Pan) of a sound. This makes the sensation feel "alive" and unscripted, as if it is shifting its weight or breathing.
+
+### How It Works
+A `pink_noise` wave is placed on the **Ambient Channel**.
+*   **Drift -> Filter:** The Drift signal slowly opens and closes the lowpass filter. The sound "breathes" (gets brighter and darker).
+*   **Drift -> Pan:** The wave starts panned Hard Left (`-1.0`). The Drift signal adds up to `2.0` to the pan. This causes the sound to wander slowly across the entire stereo field, sometimes lingering on the left, sometimes drifting to the right.
+
+### How to Use
+1.  Load the scene and **start the Internal Loop**.
+2.  **Close your eyes.** Focus on the "shhh" texture.
+3.  Notice how it doesn't just pulse up and down. It wanders. It gets brighter, then darker. It drifts slightly left, then holds, then drifts right.
+4.  Go to **Source Tuning**. Try increasing **Drift Speed** to see it become "nervous," or decrease it to make it "sleepy."
+
+<details>
+<summary>Click to view JSON for "The Living Drone"</summary>
+
+```json
+{
+    "preset_metadata": {
+        "preset_name": "Example 16: The Living Drone",
+        "author": "AEB Systems Architect",
+        "description": "Demonstrates 'Internal: Drift'. A Pink Noise drone is modulated by the organic Drift signal. It slowly shifts tone (Filter) and position (Pan), mimicking a living, breathing entity.",
+        "key_features": [
+            "Internal: Drift",
+            "Organic Modulation",
+            "Anti-Habituation"
+        ]
+    },
+    "internal_drift_speed": 0.3,
+    "internal_drift_octaves": 3,
+    "static_loop_time_s": 2.0,
+    "sound_waves": {
+        "left": [],
+        "right": [],
+        "ambient": [
+            {
+                "type": "pink_noise",
+                "frequency": 100.0,
+                "amplitude": 0.6,
+                "pan": -1.0,
+                "filter_enabled": true,
+                "filter_type": "lowpass",
+                "filter_cutoff_frequency": 600.0,
+                "filter_resonance_q": 1.0,
+                "comment": "Base Pan is -1.0 (Left). Drift adds +2.0 to sweep full width."
+            }
+        ]
+    },
+    "modulation_matrix": [
+        {
+            "enabled": true,
+            "source": "Internal: Drift",
+            "target": "ambient.0.filter_cutoff_frequency",
+            "amount": 1500.0,
+            "mode": "additive",
+            "comment": "Drift opens the filter (breath in)"
+        },
+        {
+            "enabled": true,
+            "source": "Internal: Drift",
+            "target": "ambient.0.pan",
+            "amount": 2.0,
+            "mode": "additive",
+            "comment": "Drift shifts the stereo image from Left (-1.0) to Right (1.0)"
+        }
+    ]
 }
 ```
 
