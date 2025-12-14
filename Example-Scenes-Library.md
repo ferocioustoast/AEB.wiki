@@ -241,12 +241,12 @@ This scene demonstrates using a System LFO to create a custom, autonomous motion
 *   **Core Principle:** Because this LFO acts as a **Primary Motion Source**, the waves are on the **Action Channels** and Volume Ramping is automatically active.
 
 ### How It Works
-The `Internal: Loop` is off. A `sawtooth` **System LFO** is created. A modulation rule targets the special `Internal: Primary Motion Driver.value`, which has the highest priority for controlling the main panner. Feeding the sawtooth LFO into this driver creates a "stroking" motion that slowly pans one way and instantly resets.
+The `Internal: Loop` is off. A `sawtooth` **System LFO** is created. A modulation rule targets the special `Internal: Primary Motion Driver.value`, which has the highest priority for controlling the main panner. Feeding the sawtooth LFO into this driver creates a "sweeping" motion that slowly pans one way and instantly resets.
 
 ### How to Use
 1.  Load the scene. The motion will start automatically.
 2.  Observe the panning sensation: a slow "push" from left to right, which then resets.
-3.  Go to the **Source Tuning** tab and change the "Stroker" LFO's **Waveform** to `triangle` for a classic back-and-forth.
+3.  Go to the **Source Tuning** tab and change the "Movement" LFO's **Waveform** to `triangle` for a classic back-and-forth.
 
 <details>
 <summary>Click to view JSON for "Advanced Generative Motion"</summary>
@@ -256,7 +256,7 @@ The `Internal: Loop` is off. A `sawtooth` **System LFO** is created. A modulatio
     "preset_metadata": {
         "preset_name": "Example 5: Advanced Generative Motion",
         "author": "AEB Systems Architect",
-        "description": "Demonstrates using a System LFO to drive the 'Internal: Primary Motion Driver' to create custom, non-sinusoidal motion patterns like stroking.",
+        "description": "Demonstrates using a System LFO to drive the 'Internal: Primary Motion Driver' to create custom, non-sinusoidal motion patterns like sweeping.",
         "key_features": [ "Internal: Primary Motion Driver", "LFO-driven Panning" ]
     },
     "sound_waves": {
@@ -265,10 +265,10 @@ The `Internal: Loop` is off. A `sawtooth` **System LFO** is created. A modulatio
         "ambient": []
     },
     "system_lfos": [
-        { "name": "Stroker", "frequency": 0.5, "waveform": "sawtooth" }
+        { "name": "Movement", "frequency": 0.5, "waveform": "sawtooth" }
     ],
     "modulation_matrix": [
-        { "enabled": true, "source": "System LFO: Stroker (Unipolar)", "target": "Internal: Primary Motion Driver.value", "amount": 1.0, "mode": "set" }
+        { "enabled": true, "source": "System LFO: Movement (Unipolar)", "target": "Internal: Primary Motion Driver.value", "amount": 1.0, "mode": "set" }
     ]
 }
 ```
@@ -531,7 +531,7 @@ A `sawtooth` wave with a `lowpass` filter is used.
 This scene demonstrates how to use `Clamp Min` with Velocity to create a **One-Way Effect** that only activates during withdrawal.
 
 *   **Concept Demonstrated:** `Primary Motion: Velocity` -> `Clamp Min` -> `Suction`
-*   **Core Principle:** By clamping the Velocity signal to a minimum of `0.0`, we ignore the negative (insertion) stroke entirely. The effect only "hears" the positive (withdrawal) stroke.
+*   **Core Principle:** By clamping the Velocity signal to a minimum of `0.0`, we ignore the negative (insertion) path entirely. The effect only "hears" the positive (withdrawal) path.
 
 ### How It Works
 A base `sine` wave provides movement. A `pink_noise` wave is added to the **Ambient Channel** with `0.0` amplitude.
@@ -554,7 +554,7 @@ A base `sine` wave provides movement. A `pink_noise` wave is added to the **Ambi
     "preset_metadata": {
         "preset_name": "Example 9: The Suction Seal",
         "author": "AEB Systems Architect",
-        "description": "Uses Velocity with 'Clamp Min' to create a one-way effect. A noise layer swells only during the withdrawal stroke, creating a suction sensation.",
+        "description": "Uses Velocity with 'Clamp Min' to create a one-way effect. A noise layer swells only during the withdrawal path, creating a suction sensation.",
         "key_features": [
             "One-Way Texture",
             "Clamp Min logic",
@@ -730,7 +730,7 @@ This scene uses **Internal: Shear** to create a directional pitch shift. It prov
 *   **Motion:** Continuous Sine Wave.
 *   **The Effect:**
     *   **Shear** is directional. It goes Positive when moving one way, and Negative when moving the other.
-    *   Unlike Position (which sweeps Low -> High -> Low), Shear stays **High** for the entire stroke in one direction, then flips to **Low** for the entire stroke back.
+    *   Unlike Position (which sweeps Low -> High -> Low), Shear stays **High** for the entire time in one direction, then flips to **Low** for the entire time back.
     *   **Result:** It sounds like a siren or a doppler effect. High pitch for half the cycle, Low pitch for half the cycle.
 
 ### How to Use
@@ -748,7 +748,7 @@ This scene uses **Internal: Shear** to create a directional pitch shift. It prov
     "preset_metadata": {
         "preset_name": "Example 12: The Doppler Siren",
         "author": "AEB Systems Architect",
-        "description": "Demonstrates Shear (Directional Drag). Pitch shifts UP during the forward stroke and DOWN during the return stroke, creating a distinct two-tone siren effect distinct from position.",
+        "description": "Demonstrates Shear (Directional Drag). Pitch shifts UP during the forward cycle and DOWN during the return cycle, creating a distinct two-tone siren effect distinct from position.",
         "key_features": [
             "Internal: Shear",
             "Directional Pitch Shifting",
@@ -795,7 +795,7 @@ This scene uses **Internal: Tension** to simulate dragging a heavy object.
 *   **Motion:** Triangle Wave (Constant speed).
 *   **The Effect:**
     *   **Tension** measures the magnitude of the drag.
-    *   During the stroke, tension saturates (hits the limit) and stays high.
+    *   During the cycle, tension saturates (hits the limit) and stays high.
     *   **The Turnaround:** When the direction reverses, tension *must* cross through zero.
     *   **Result:** You hear constant static noise (dragging) that briefly **ducks to silence** exactly when the direction changes. This "dip" proves the physics model is calculating the moment of zero-tension during the turnaround.
 
@@ -812,7 +812,7 @@ This scene uses **Internal: Tension** to simulate dragging a heavy object.
     "preset_metadata": {
         "preset_name": "Example 13: The Concrete Scraper",
         "author": "AEB Systems Architect",
-        "description": "Demonstrates Tension (Drag Magnitude). Noise is audible during the stroke (high tension) but dips to silence momentarily at the turnaround points, simulating the loss of friction when reversing direction.",
+        "description": "Demonstrates Tension (Drag Magnitude). Noise is audible during the cycle (high tension) but dips to silence momentarily at the turnaround points, simulating the loss of friction when reversing direction.",
         "key_features": [
             "Internal: Tension",
             "Turnaround Detection",
@@ -867,7 +867,7 @@ This scene demonstrates how to manually utilize the **Bipolar** nature of the `V
 ### How It Works
 A textured `sawtooth` wave is used with a Lowpass filter enabled.
 *   **Rule 1 (The Filter):** Targets `filter_cutoff`. Since `V-A0` goes negative on insertion, adding it to the cutoff *subtracts* frequency, creating a muffling effect as you push in.
-*   **Rule 2 (The Boost):** Targets `amplitude`. We set `clamp_min` to `0.0`. This ignores the negative insertion stroke entirely, and only boosts the volume during the positive suction/withdrawal stroke.
+*   **Rule 2 (The Boost):** Targets `amplitude`. We set `clamp_min` to `0.0`. This ignores the negative insertion path entirely, and only boosts the volume during the positive suction/withdrawal path.
 
 ### How to Use
 1.  Load the scene and **start the Internal Loop**.
@@ -976,7 +976,7 @@ This scene demonstrates the two physics engines working in tandem to simulate a 
 
 ### How to Use
 1.  Load the scene and **start the Internal Loop**.
-2.  **Feel the Middle:** Notice how the sensation feels "thin" or broken in the fast center of the stroke.
+2.  **Feel the Middle:** Notice how the sensation feels "thin" or broken in the fast center of the cycle.
 3.  **Feel the Ends:** Notice how it becomes "solid" at the turnaround, accompanied by a deep, resonant thud.
 4.  **Experiment:** Go to **Modulation Matrix**. Change the `spatial_phase_offset` amount from `-0.4` (Tear) to `0.4` (Smear). Now the object will feel "fat" or wide in the middle instead of broken.
 
