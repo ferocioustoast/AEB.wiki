@@ -270,7 +270,7 @@ The `Internal: Loop` is off. A `sawtooth` **System LFO** is created. A modulatio
         { "name": "Movement", "frequency": 0.5, "waveform": "sawtooth" }
     ],
     "modulation_matrix": [
-        { "enabled": true, "source": "System LFO: Movement (Unipolar)", "target": "Internal: Primary Motion Driver.value", "amount": 1.0, "mode": "set" }
+        { "enabled": true, "source": "System LFO: Movement (Unipolar)", "target": "Internal: Primary Motion Driver.value", "amount": 1.0, "mode": "additive" }
     ]
 }
 ```
