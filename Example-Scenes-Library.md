@@ -1,3 +1,4 @@
+
 Welcome to the AEB Example Scenes Library. This page provides a curated collection of simple, focused scenes, each designed to demonstrate a specific feature or architectural pattern within the Audio E-stim Bridge.
 
 Reading the technical specification is important, but the best way to learn is to experience these concepts in action. Load these scenes to feel how different components work together to create dynamic and interactive sensations.
@@ -227,7 +228,8 @@ A base wave is placed on the **Ambient Channel**. The scene defines a variable c
             "conditions": [ { "source": "State.Intensity", "operator": ">", "threshold": 0.8 } ]
         }
     ]
-}```
+}
+```
 
 </details>
 
@@ -526,11 +528,11 @@ A `sawtooth` wave with a `lowpass` filter is used.
 
 ---
 
-## 9. The Suction Seal (One-Way Texture)
+## 9. The Seal (One-Way Texture)
 
 This scene demonstrates how to use `Clamp Min` with Velocity to create a **One-Way Effect** that only activates during withdrawal.
 
-*   **Concept Demonstrated:** `Primary Motion: Velocity` -> `Clamp Min` -> `Suction`
+*   **Concept Demonstrated:** `Primary Motion: Velocity` -> `Clamp Min`
 *   **Core Principle:** By clamping the Velocity signal to a minimum of `0.0`, we ignore the negative (insertion) path entirely. The effect only "hears" the positive (withdrawal) path.
 
 ### How It Works
@@ -544,21 +546,20 @@ A base `sine` wave provides movement. A `pink_noise` wave is added to the **Ambi
 ### How to Use
 1.  Load the scene and **start the Internal Loop**.
 2.  You will feel the smooth sine wave moving back and forth.
-3.  Notice that a distinct "whoosh" of static (suction) appears *only* when the motion is pulling "out" (away from base), and silence when pushing "in".
+3.  Notice that a distinct "whoosh" of static appears *only* when the motion is pulling "out" (away from base), and silence when pushing "in".
 
 <details>
-<summary>Click to view JSON for "The Suction Seal"</summary>
+<summary>Click to view JSON for "The Seal"</summary>
 
 ```json
 {
     "preset_metadata": {
-        "preset_name": "Example 9: The Suction Seal",
+        "preset_name": "Example 9: The Seal",
         "author": "AEB Systems Architect",
-        "description": "Uses Velocity with 'Clamp Min' to create a one-way effect. A noise layer swells only during the withdrawal path, creating a suction sensation.",
+        "description": "Uses Velocity with 'Clamp Min' to create a one-way effect. A noise layer swells only during the withdrawal path.",
         "key_features": [
             "One-Way Texture",
-            "Clamp Min logic",
-            "Suction simulation"
+            "Clamp Min logic"
         ]
     },
     "sound_waves": {
@@ -569,7 +570,7 @@ A base `sine` wave provides movement. A `pink_noise` wave is added to the **Ambi
                 "type": "pink_noise",
                 "frequency": 1000.0,
                 "amplitude": 0.0,
-                "comment": "Suction Noise (Starts Silent)"
+                "comment": "Withdraw Noise (Starts Silent)"
             }
         ]
     },
@@ -867,13 +868,13 @@ This scene demonstrates how to manually utilize the **Bipolar** nature of the `V
 ### How It Works
 A textured `sawtooth` wave is used with a Lowpass filter enabled.
 *   **Rule 1 (The Filter):** Targets `filter_cutoff`. Since `V-A0` goes negative on insertion, adding it to the cutoff *subtracts* frequency, creating a muffling effect as you push in.
-*   **Rule 2 (The Boost):** Targets `amplitude`. We set `clamp_min` to `0.0`. This ignores the negative insertion path entirely, and only boosts the volume during the positive suction/withdrawal path.
+*   **Rule 2 (The Boost):** Targets `amplitude`. We set `clamp_min` to `0.0`. This ignores the negative insertion path entirely, and only boosts the volume during the positive withdrawal path.
 
 ### How to Use
 1.  Load the scene and **start the Internal Loop**.
 2.  **Listen:**
     *   **Push In:** The sound gets duller and darker (Muffled).
-    *   **Pull Out:** The sound gets brighter and louder (Suction).
+    *   **Pull Out:** The sound gets brighter and louder.
 3.  This manual approach allows you to map these forces to *any* parameter (e.g., Pitch, Distortion) instead of just volume/filter.
 
 <details>
@@ -884,7 +885,7 @@ A textured `sawtooth` wave is used with a Lowpass filter enabled.
     "preset_metadata": {
         "preset_name": "Example 14: Manual Pneumatics",
         "author": "AEB Systems Architect",
-        "description": "Demonstrates manual handling of the Bipolar V-A0 axis. It maps Negative values (Insertion) to Filter Cutoff for muffling, and Positive values (Withdrawal) to Amplitude for suction.",
+        "description": "Demonstrates manual handling of the Bipolar V-A0 axis. It maps Negative values (Insertion) to Filter Cutoff for muffling, and Positive values (Withdrawal) to Amplitude for withdraw.",
         "key_features": [
             "TCode: V-A0 (Pneumatics)",
             "Bipolar Signal Splitting",
