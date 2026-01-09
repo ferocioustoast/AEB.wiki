@@ -39,7 +39,7 @@ This is the most critical concept to understand when designing a scene. AEB's en
     *   `Internal: System Excitation`: A physics-derived value representing the "heat" or intensity of the current session, used for long-term evolution.
     *   `Internal: Kinetic Stress`: A fast-acting signal representing "friction" or mechanical load, spiking during sudden acceleration or rough handling.
     *   `Internal: Transient Impulse`: A physics-derived ripple/impact signal that triggers on jolt/acceleration spikes.
-    *   `Primary Motion: Velocity`: A continuous signal representing the direction and speed of the stroke, allowing for effects that react differently to going down vs. going up.
+    *   `Primary Motion: Velocity`: A continuous signal representing the direction and speed of the sweep, allowing for effects that react differently to going down vs. going up.
     *   `TCode: V-A0`: A bipolar "Pneumatics" signal representing air pressure (Suction/Compression) based on velocity and positional seal.
 
 **The Law of Audibility: Activity is Required**
@@ -537,7 +537,7 @@ A list of rule objects that define the scene's internal logic.
 | `"Internal: Kinetic Stress"`        | `0.0` to `1.0`          | Represents "Friction" or mechanical load. Spikes during sudden acceleration or rough movement. Tuned by `somatic_stress_...`. |
 | **`"Internal: Tension"`**           | `0.0` to `1.0`          | Represents the magnitude of skin stretch/drag. Rises with movement, **holds during pauses** (static friction), and decays slowly. Tuned by `internal_tension_...`. |
 | **`Internal: Shear`**               | `-1.0` to `1.0`         | Represents the directional stretch. Positive on withdrawal, Negative on insertion. **Holds during pauses.** Tuned by `internal_tension_...`. |
-| **`Internal: Motion Span`**         | `0.0` to `1.0`          | Represents the peak-to-peak amplitude (stroke length) of the current motion. Useful for detecting small vs. large strokes. |
+| **`Internal: Motion Span`**         | `0.0` to `1.0`          | Represents the peak-to-peak amplitude (travel length) of the current motion. Useful for detecting small vs. large movements. |
 | **`Internal: Transient Impulse`**   | `0.0` to `1.0`          | A physics-based "ripple" signal that triggers on jolt/impact. Tuned by `impulse_...` parameters. |
 | `"State: <variable_name>"`          | Any float               | A custom variable set and modified by other modulation rules. |
 | `"Hotkey: <name>"`                  | `0.0` / `1.0`           | The on/off state of a scene-specific hotkey. |
