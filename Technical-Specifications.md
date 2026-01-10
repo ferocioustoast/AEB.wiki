@@ -656,4 +656,4 @@ To create a self-contained, multi-scene experience, an AI should generate a sing
     },
     "2": { "preset_metadata": { "preset_name": "Part 2: The End" }, "..." }
   }
-}```
+}
