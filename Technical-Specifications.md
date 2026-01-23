@@ -24,7 +24,7 @@ An AI should focus on generating **Scene Hotkeys** and **Modulation Matrix** rul
 
 This is the most critical concept to understand when designing a scene. AEB's engine makes a fundamental distinction between two types of control signals:
 
-1.  **Primary Motion Sources:** These are the signals that create the core sensation of **movement and position**. There is only ever **one** active Primary Motion Source at a time, determined by a priority system. The active source drives the main panner (crossfader or Motion Mapper) for the Left and Right Action Channels. The canonical Primary Motion Sources are:
+1.  **Primary Motion Sources:** These are the signals that create the core sensation of **movement and position**. There is only ever **one** active Primary Motion Source at a time, determined by a priority system. The active source signal passes through an **Inertial Mass Filter** before driving the main panner (crossfader or Motion Mapper) for the Left and Right Action Channels. The canonical Primary Motion Sources are:
     *   `TCode: L0` (from an external device)
     *   `Internal: Loop` (the built-in automatic generator)
     *   `Screen Flow: Position` (derived from video analysis)
@@ -247,6 +247,7 @@ These top-level keys control the overall behavior of the application *for this s
 
 | Key | Type | Default | Modulatable | Description |
 | :--- | :--- | :--- | :--- | :--- |
+| **`safety_attack_time`** | float | `0.04` | Yes | **Slew Limiter.** The minimum time (seconds) for the master gain to travel from 0% to 100%. Prevents dangerous instantaneous jumps in volume or DC offset. |
 | **`generator_headroom_limit`** | float | `1.0` | No | **Stage 2 Limiter.** The max peak for an individual generator. |
 | **`channel_safety_limit`** | float | `1.0` | No | **Stage 3 Limiter.** The absolute safety ceiling for the final channel mix. |
 
@@ -399,6 +400,7 @@ Used to tune the `Internal: Transient Impulse` source, which simulates a damped 
 | **`motion_jolt_floor`** | float | `2500.0` | Yes         | A minimum floor for jolt normalization, used by the Virtual Texture axis. |
 | **`velocity_smoothing`** | float | `0.1` | Yes         | The smoothing factor (0.0-0.99) for the `Primary Motion: Velocity` signal. |
 | **`motion_span_decay_s`** | float | `3.0` | Yes         | How long the `Internal: Motion Span` (Peak-to-Peak) signal holds its value before decaying. |
+| **`input_inertia`** | float | `0.15` | Yes | **Inertial Smoothing.** Simulates physical mass by applying a low-pass filter to the raw input. Higher values (0.0-0.99) create a heavy, fluid sensation and smooth out jagged tracking data, but introduce latency and reduce the intensity of derivative-based effects (Friction, Jolt). |
 
 ---
 
@@ -556,12 +558,12 @@ The `target` key in a modulation rule is a string composed of dot-separated part
 | Target Category | Format | Example | Notes |
 | :--- | :--- | :--- | :--- |
 | **Wave** | `<channel>.<wave_index>.<parameter>` | `left.0.frequency` | **Special:** `gate` is a virtual boolean parameter available for logic. **Harmonics:** Individual harmonics are targeted via `h1_amp` through `h16_amp`. |
-| **Master Audio** | `Master.<parameter>` | `Master.pan_offset` | **Valid Parameters:** `left_max_vol`, `left_min_vol`, `right_max_vol`, `right_min_vol`, `left_amplitude`, `right_amplitude`, `ambient_amplitude`, `stereo_width`, `pan_offset`, `panning_law`, `ambient_panning_link_enabled`, `spatial_phase_offset`. |
+| **Master Audio** | `Master.<parameter>` | `Master.pan_offset` | **Valid Parameters:** `left_max_vol`, `left_min_vol`, `right_max_vol`, `right_min_vol`, `left_amplitude`, `right_amplitude`, `ambient_amplitude`, `stereo_width`, `pan_offset`, `panning_law`, `ambient_panning_link_enabled`, `spatial_phase_offset`, `safety_attack_time`. |
 | **Volume Ramping**| `Ramping.<parameter>` | `Ramping.ramp_up_time` | |
 | **Internal Loop** | `Loop.<parameter>` | `Loop.time_s` | |
 | **Zonal** | `Zonal.<parameter>` | `Zonal.pressure` | |
 | **Motion Feel** | `MotionFeel.<Axis>.<parameter>` | `MotionFeel.L1.amount` | |
-| **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes all `vas_`, `impulse_`, `motion_`, `somatic_` parameters. |
+| **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia` and all `vas_`, `impulse_`, `motion_`, `somatic_` parameters. |
 | **System LFO** | `System LFO.<lfo_name>.<parameter>` | `System LFO.Heartbeat.frequency` | |
 | **Internal Driver** | `Internal: Primary Motion Driver.value` | `Internal: Primary Motion Driver.value` | |
 | **Scene Transition**| `Scene.TransitionTo.<playlist_index>` | `Scene.TransitionTo.2` | |
@@ -657,3 +659,4 @@ To create a self-contained, multi-scene experience, an AI should generate a sing
     "2": { "preset_metadata": { "preset_name": "Part 2: The End" }, "..." }
   }
 }
+```
