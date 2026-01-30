@@ -39,7 +39,8 @@ This is the most critical concept to understand when designing a scene. AEB's en
     *   `Internal: System Excitation`: A physics-derived value representing the "heat" or intensity of the current session, used for long-term evolution.
     *   `Internal: Kinetic Stress`: A fast-acting signal representing "friction" or mechanical load, spiking during sudden acceleration or rough handling.
     *   `Internal: Transient Impulse`: A physics-derived ripple/impact signal that triggers on jolt/acceleration spikes.
-    *   `Primary Motion: Velocity`: A continuous signal representing the direction and speed of the sweep, allowing for effects that react differently to going down vs. going up.
+    *   `Primary Motion: Velocity`: A continuous signal representing the speed of the sweep, allowing for effects that react differently to going down vs. going up.
+    *   `Primary Motion: Direction`: A stateful signal (Uni/Bi) indicating the *current direction of travel*. Perfect for simulating Anisotropic Haptics (textures that feel different when moving forward vs. reverse, even at very slow speeds).
     *   `TCode: V-A0`: A bipolar "Pneumatics" signal representing air pressure (Suction/Compression) based on velocity and positional seal.
 
 **The Law of Audibility: Activity is Required**
@@ -170,7 +171,7 @@ Contains `"left"`, `"right"`, and `"ambient"` keys, each holding an array of Wav
 | `type`                      | string  | `"sine"`         | No          | The fundamental shape of the oscillator.                                                                                                        |
 | `frequency`                 | float   | `987.0`          | Yes         | The base pitch in Hertz (Hz). Determines the core texture.                                                                                      |
 | `amplitude`                 | float   | `1.0`            | Yes         | The volume or intensity of this specific wave.                                                                                                  |
-| `gate`                      | boolean | `true`           | Yes         | **Virtual Parameter.** A switch to play/mute the wave instantly. Useful for logic gates. Modulate with `set`.                                   |
+| `gate`                      | boolean | `true`           | Yes         | A switch to play/mute the wave instantly. Useful for logic gates. Modulate with `set`.                                   |
 | `duty_cycle`                | float   | `1.0`            | Yes         | For `square` waves, the pulse width. For others, a 'stutter' effect.                                                                            |
 | `lfo_enabled`               | boolean | `false`          | Yes         | Toggles the Low-Frequency Oscillator on or off for this wave.                                                                                   |
 | `lfo_target`                | string  | `"amplitude"`    | Yes         | The parameter that the LFO will modulate.                                                                                                       |
@@ -241,15 +242,15 @@ These top-level keys control the overall behavior of the application *for this s
 | **`stereo_width`** | float | `1.0` | Yes | Controls the final stereo separation. `1.0` is full stereo, `0.0` is mono. |
 | **`pan_offset`** | float | `0.0` | Yes | A final master pan control that shifts the entire stereo image. |
 | **`ambient_panning_link_enabled`** | boolean | `false` | Yes | If `true`, the Ambient channel is affected by the main panner. |
-| **`spatial_phase_offset`** | float | `0.0` | Yes | **Elasticity.** Offsets the lookup phase for Left vs. Right spatial maps. Positive values "smear/fatten" the object; negative values "tear/gap" it. |
+| **`spatial_phase_offset`** | float | `0.0` | Yes | Offsets the lookup phase for Left vs. Right spatial maps. Positive values "smear/fatten" the object; negative values "tear/gap" it. |
 
 ##### **Signal Integrity & Limiting**
 
 | Key | Type | Default | Modulatable | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`safety_attack_time`** | float | `0.04` | Yes | **Slew Limiter.** The minimum time (seconds) for the master gain to travel from 0% to 100%. Prevents dangerous instantaneous jumps in volume or DC offset. |
-| **`generator_headroom_limit`** | float | `1.0` | No | **Stage 2 Limiter.** The max peak for an individual generator. |
-| **`channel_safety_limit`** | float | `1.0` | No | **Stage 3 Limiter.** The absolute safety ceiling for the final channel mix. |
+| **`safety_attack_time`** | float | `0.04` | Yes | The minimum time (seconds) for the master gain to travel from 0% to 100%. Prevents dangerous instantaneous jumps in volume or DC offset. |
+| **`generator_headroom_limit`** | float | `1.0` | No | The max peak for an individual generator. |
+| **`channel_safety_limit`** | float | `1.0` | No | The absolute safety ceiling for the final channel mix. |
 
 ##### **Volume Ramping**
 
@@ -366,17 +367,17 @@ This section covers all built-in signal generators, from simple oscillators to c
 | :--- | :--- | :--- | :--- | :--- |
 | **`internal_time_period_s`**| float | `30.0` | Yes | The duration of one full cycle of the "Internal: Time" source. |
 | **`internal_random_rate_hz`**| float | `1.0` | Yes | The rate at which the "Internal: Random" source generates a new value. |
-| **`internal_drift_speed`**| float | `0.5` | Yes | **Organic Drift.** How fast the "Internal: Drift" signal wanders through the noise field. Lower values = breathing, Higher = jitter. |
-| **`internal_drift_octaves`**| integer | `2` | Yes | **Organic Drift.** The complexity of the signal. 1 = Smooth/Simple, 4 = Complex/Fractal. |
+| **`internal_drift_speed`**| float | `0.5` | Yes | How fast the "Internal: Drift" signal wanders through the noise field. Lower values = breathing, Higher = jitter. |
+| **`internal_drift_octaves`**| integer | `2` | Yes | The complexity of the signal. 1 = Smooth/Simple, 4 = Complex/Fractal. |
 | **`env_follower_attack_ms`** | float | `10.0` | Yes | Attack time for the "Internal: ... Output Level" sources. |
 | **`env_follower_release_ms`**| float | `100.0`| Yes | Release time for the "Internal: ... Output Level" sources. |
 | **`somatic_excitation_buildup_s`**| float | `60.0` | Yes | Time to reach full "Internal: System Excitation" at maximum speed. |
 | **`somatic_excitation_decay_s`**  | float | `30.0` | Yes | Time for Excitation to cool down to zero when at rest. |
-| **`somatic_excitation_cooldown_s`**| float | `3.0` | Yes | **Thermodynamic Hold.** How long Excitation lingers before starting to decay after motion stops. |
+| **`somatic_excitation_cooldown_s`**| float | `3.0` | Yes | How long Excitation lingers before starting to decay after motion stops. |
 | **`somatic_stress_attack_s`**     | float | `0.1` | Yes | How quickly "Internal: Kinetic Stress" spikes in response to sudden acceleration (jolts). |
 | **`somatic_stress_release_s`**    | float | `0.5` | Yes | How quickly Stress fades after the impact. |
-| **`internal_tension_limit`** | float | `0.1` | Yes | **Viscoelastic Physics.** The normalized distance the skin stretches before "slipping". Lower values feel tighter/shorter. |
-| **`internal_tension_release_rate`** | float | `0.5` | Yes | **Viscoelastic Physics.** How fast (per second) the Tension/Shear values decay when motion stops. |
+| **`internal_tension_limit`** | float | `0.1` | Yes | The normalized distance the skin stretches before "slipping". Lower values feel tighter/shorter. |
+| **`internal_tension_release_rate`** | float | `0.5` | Yes | How fast (per second) the Tension/Shear values decay when motion stops. |
 
 ##### **Transient Impulse (Virtual Ripple Physics)**
 Used to tune the `Internal: Transient Impulse` source, which simulates a damped spring mass reacting to jolts.
@@ -400,7 +401,9 @@ Used to tune the `Internal: Transient Impulse` source, which simulates a damped 
 | **`motion_jolt_floor`** | float | `2500.0` | Yes         | A minimum floor for jolt normalization, used by the Virtual Texture axis. |
 | **`velocity_smoothing`** | float | `0.1` | Yes         | The smoothing factor (0.0-0.99) for the `Primary Motion: Velocity` signal. |
 | **`motion_span_decay_s`** | float | `3.0` | Yes         | How long the `Internal: Motion Span` (Peak-to-Peak) signal holds its value before decaying. |
-| **`input_inertia`** | float | `0.15` | Yes | **Inertial Smoothing.** Simulates physical mass by applying a low-pass filter to the raw input. Higher values (0.0-0.99) create a heavy, fluid sensation and smooth out jagged tracking data, but introduce latency and reduce the intensity of derivative-based effects (Friction, Jolt). |
+| **`input_inertia`** | float | `0.15` | Yes | Inertial Smoothing. Simulates physical mass by applying a low-pass filter to the raw input. Higher values (0.0-0.99) create a heavy, fluid sensation and smooth out jagged tracking data, but introduce latency and reduce the intensity of derivative-based effects (Friction, Jolt). |
+| **`motion_direction_slew_s`** | float | `0.1` | Yes | Direction Smoothing. Time in seconds to interpolate the `Primary Motion: Direction` signal when reversing. Prevents click/pop artifacts on turnaround. |
+| **`motion_direction_deadzone`** | float | `0.001` | Yes | The minimum velocity required to register a change in direction. |
 
 ---
 
@@ -408,14 +411,14 @@ Used to tune the `Internal: Transient Impulse` source, which simulates a damped 
 
 | Key | Type | Default | Modulatable | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`vas_inertia_mass`** | float | `0.5` | Yes | **V-L1 Physics.** The virtual mass of the object. Heavier = more lag/wobble during acceleration. |
-| **`vas_inertia_spring`** | float | `40.0` | Yes | **V-L1 Physics.** The stiffness of the centering spring. Higher = tighter wobble. |
-| **`vas_inertia_damping`** | float | `4.0` | Yes | **V-L1 Physics.** The viscosity/damping to prevent infinite ringing. |
+| **`vas_inertia_mass`** | float | `0.5` | Yes | V-L1 Physics. The virtual mass of the object. Heavier = more lag/wobble during acceleration. |
+| **`vas_inertia_spring`** | float | `40.0` | Yes | V-L1 Physics. The stiffness of the centering spring. Higher = tighter wobble. |
+| **`vas_inertia_damping`** | float | `4.0` | Yes | V-L1 Physics. The viscosity/damping to prevent infinite ringing. |
 | **`vas_vr0_stiffness`** | float | `200.0` | Yes | Spring stiffness for V-R0 (Twist). |
 | **`vas_vr0_damping`** | float | `15.0` | Yes | Damping for V-R0 (Twist). |
 | **`vas_vv0_stiffness`** | float | `300.0` | Yes | Spring stiffness for V-V0 (Texture). |
 | **`vas_vv0_damping`** | float | `20.0` | Yes | Damping for V-V0 (Texture). |
-| **`vas_va0_smoothing`** | float | `0.2` | Yes | **V-A0 Physics.** Air Viscosity. Controls the lag of the pressure change. Higher = heavier/thicker air feel. |
+| **`vas_va0_smoothing`** | float | `0.2` | Yes | V-A0 Physics. Air Viscosity. Controls the lag of the pressure change. Higher = heavier/thicker air feel. |
 
 ---
 
@@ -476,8 +479,8 @@ The Motion Feel system provides an "easy mode" for adding intuitive effects base
 | Key | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `motion_feel_VA0_enabled`| boolean| `false` | Enables the effect. |
-| `motion_feel_VA0_muffle_hz`| float | `4000.0` | **Compression:** How much to lower the filter cutoff (muffle sound) during insertion. **Requires filter enabled.** |
-| `motion_feel_VA0_suction_boost`| float | `1.0` | **Suction:** How much to boost amplitude (increase intensity) during withdrawal. |
+| `motion_feel_VA0_muffle_hz`| float | `4000.0` | Compression: How much to lower the filter cutoff (muffle sound) during insertion. **Requires filter enabled.** |
+| `motion_feel_VA0_suction_boost`| float | `1.0` | Suction: How much to boost amplitude (increase intensity) during withdrawal. |
 
 ---
 
@@ -487,10 +490,10 @@ These parameters define the behavior of the screen analysis engine. While they a
 
 | Key | Type | Default | Modulatable | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`screen_flow_capture_fps`** | integer | `30` | **No** | Target frames per second for screen capture. |
-| **`screen_flow_analysis_width`**| integer | `128` | **No** | The width (in pixels) to which the captured region is resized for analysis. |
-| **`screen_flow_motion_axis`** | string | `"vertical"`| **No** | The axis of motion to analyze (`"vertical"` or `"horizontal"`). |
-| **`screen_flow_show_preview`** | boolean | `true` | **No** | Toggles the real-time preview window in the GUI. |
+| **`screen_flow_capture_fps`** | integer | `30` | No | Target frames per second for screen capture. |
+| **`screen_flow_analysis_width`**| integer | `128` | No | The width (in pixels) to which the captured region is resized for analysis. |
+| **`screen_flow_motion_axis`** | string | `"vertical"`| No | The axis of motion to analyze (`"vertical"` or `"horizontal"`). |
+| **`screen_flow_show_preview`** | boolean | `true` | No | Toggles the real-time preview window in the GUI. |
 | **`screen_flow_rhythm_min_hz`** | float | `0.5` | No | The lowest frequency (in Hz) to consider for rhythm detection. |
 | **`screen_flow_rhythm_max_hz`** | float | `10.0` | No | The highest frequency (in Hz) to consider for rhythm detection. |
 | **`screen_flow_intensity_gain`**| float | `1.0` | No | A multiplier to amplify or reduce the detected motion intensity. |
@@ -523,9 +526,9 @@ A list of rule objects that define the scene's internal logic.
 | :---------------------------------- | :---------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
 | `"TCode: L0"` to `"TCode: A2"`      | `0.0-1.0` or `-1.0-1.0` | Direct hardware/script input from a T-Code compatible device.                                                                  |
 | `"TCode: V-R0"`                     | `-1.0` to `1.0`         | Physics-simulated output from motion **acceleration**. Simulates a reflexive twist. Tuned by `vas_vr0_...` parameters.            |
-| `"TCode: V-L1"`                     | `0.0` to `1.0`          | Physics-simulated **Lateral Inertia/Wobble**. Centered at `0.5` (Rest). Deviates left/right based on acceleration. Tuned by `vas_inertia_...`. |
+| `"TCode: V-L1"`                     | `0.0` to `1.0`          | Physics-simulated Lateral Inertia/Wobble. Centered at `0.5` (Rest). Deviates left/right based on acceleration. Tuned by `vas_inertia_...`. |
 | `"TCode: V-V0"`                     | `0.0` to `1.0`          | Physics-simulated output from **jolt**. Simulates texture/grit. Tuned by `vas_vv0_...` and `motion_jolt_floor`.                |
-| `"TCode: V-A0"`                     | `-1.0` to `1.0`         | Physics-simulated **Pneumatics (Pressure)**. Bipolar output. **Negative (-1.0) = Insertion/Compression. Positive (1.0) = Withdrawal/Suction.** Derived from velocity and seal integrity. Tuned by `vas_va0_...`. |
+| `"TCode: V-A0"`                     | `-1.0` to `1.0`         | Physics-simulated Pneumatics (Pressure). Bipolar output. Negative (-1.0) = Insertion/Compression. Positive (1.0) = Withdrawal/Suction. Derived from velocity and seal integrity. Tuned by `vas_va0_...`. |
 | `"Screen Flow: Position"`           | `0.0` to `1.0`          | A clean sine wave phase-locked to the detected rhythm. Provides a direct, L0-style signal. See `screen_flow_...` parameters.   |
 | `"Screen Flow: Rhythm"`             | `0.0` to `1.0`          | The normalized tempo of the dominant on-screen motion. Tuned by `screen_flow_rhythm_...` parameters.                             |
 | `"Screen Flow: Intensity"`          | `0.0` to `1.0`          | The normalized amplitude of the dominant on-screen motion. Tuned by `screen_flow_intensity_...` parameters.                      |
@@ -534,7 +537,7 @@ A list of rule objects that define the scene's internal logic.
 | `"Internal: Loop"`                  | `0.0` to `1.0`          | The output of the internal automatic motion generator. Tuned by `loop_...` parameters.                                         |
 | `"Internal: Time"`                  | `0.0` to `1.0`          | A simple sawtooth wave that loops. Tuned by `internal_time_period_s`.                                                          |
 | `"Internal: Random"`                | `0.0` to `1.0`          | A random value. Tuned by `internal_random_rate_hz`.                                                                            |
-| **`"Internal: Drift"`**             | `0.0` to `1.0`          | A smooth, non-repeating, organic signal based on **1D Gradient Noise** (fractal brownian motion). Mimics natural wandering like wind or breath. Tuned by `internal_drift_...` parameters. |
+| **`"Internal: Drift"`**             | `0.0` to `1.0`          | A smooth, non-repeating, organic signal based on 1D Gradient Noise (fractal brownian motion). Mimics natural wandering like wind or breath. Tuned by `internal_drift_...` parameters. |
 | `"Internal: System Excitation"`     | `0.0` to `1.0`          | Represents total session "Heat". Fills slowly with fast motion, holds during pauses, and decays slowly. Tuned by `somatic_excitation_...`. |
 | `"Internal: Kinetic Stress"`        | `0.0` to `1.0`          | Represents "Friction" or mechanical load. Spikes during sudden acceleration or rough movement. Tuned by `somatic_stress_...`. |
 | **`"Internal: Tension"`**           | `0.0` to `1.0`          | Represents the magnitude of skin stretch/drag. Rises with movement, **holds during pauses** (static friction), and decays slowly. Tuned by `internal_tension_...`. |
@@ -544,9 +547,11 @@ A list of rule objects that define the scene's internal logic.
 | `"State: <variable_name>"`          | Any float               | A custom variable set and modified by other modulation rules. |
 | `"Hotkey: <name>"`                  | `0.0` / `1.0`           | The on/off state of a scene-specific hotkey. |
 | `"Primary Motion: Position"`        | `0.0` to `1.0`          | The final, authoritative `0.0-1.0` signal that is actively driving the Global Panner, regardless of which input source has priority. |
-| `"Primary Motion: Velocity"`        | `-1.0` to `1.0`         | The signed speed of the primary motion. **Negative (-1.0) = Insertion (Distal to Proximal). Positive (1.0) = Withdrawal (Proximal to Distal).** Tuned by `velocity_smoothing`. |
+| `"Primary Motion: Velocity"`        | `-1.0` to `1.0`         | The signed speed of the primary motion. Negative (-1.0) = Insertion (Distal to Proximal). Positive (1.0) = Withdrawal (Proximal to Distal). Tuned by `velocity_smoothing`. |
 | `"Primary Motion: Speed"`           | `0.0` to `1.0`          | The absolute speed (magnitude) of the primary motion. Tuned by `motion_speed_floor`.                                  |
 | `"Primary Motion: Acceleration"`    | `0.0` to `1.0`          | The real-time, normalized acceleration of the primary panning source. Tuned by `motion_accel_floor`.                             |
+| `"Primary Motion: Direction (Uni)"` | `0.0` to `1.0`          | `0.0` = Insertion, `1.0` = Withdrawal. Features **Hysteresis (Latching)** to hold the last state even when stopped. Ideal for Anisotropic friction. Tuned by `motion_direction_...`. |
+| `"Primary Motion: Direction (Bi)"`  | `-1.0` to `1.0`         | `-1.0` = Insertion, `1.0` = Withdrawal. Same as Uni but bipolar for centering. Features Hysteresis (Latching). Tuned by `motion_direction_...`. |
 | `"Internal: ... Output Level"`      | `0.0` to `1.0`          | The real-time final volume of the left or right audio channel. Tuned by `env_follower_..._ms`.                                   |
 | `"Audio Input: <channel_name>"`     | `0.0` to `1.0`          | The real-time output level from a named Audio Analysis channel. |
 | `"Internal: X360 ... Motor"`        | `0.0` to `1.0`          | The rumble motor values from the virtual controller (`Small` or `Large`). |
@@ -594,7 +599,7 @@ The `target` key in a modulation rule is a string composed of dot-separated part
 | `"set"` | Directly sets the variable's value to the rule's output. Only applies when the source value is > 0.5. |
 | `"add"` | Adds the rule's output to the variable's current value. |
 | `"subtract"`| Subtracts the rule's output from the variable's current value. |
-| `"toggle"` | **Edge-triggered.** On the tick the rule's activation level crosses >0.5, it flips the state variable between 0.0 and 1.0. |
+| `"toggle"` | Edge-triggered. On the tick the rule's activation level crosses >0.5, it flips the state variable between 0.0 and 1.0. |
 
 ##### **Condition Object Structure**
 
