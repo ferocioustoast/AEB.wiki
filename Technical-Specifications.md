@@ -1,3 +1,5 @@
+### **AEB Scene File: Technical Specification v2.1.3**
+
 #### **I. Document Purpose**
 
 This document provides a complete technical specification for the JSON-based scene format used by the Audio E-stim Bridge (AEB). It is intended for both advanced human users and for AI models tasked with generating valid scene files. The specification details the file structure, all available parameters, their valid ranges, and the logic governing their interaction.
@@ -113,7 +115,7 @@ For the purposes of all positional calculations, the coordinate system is consis
 | Technical Parameter / Concept                  | Sensory Effect & Character           | Design Heuristics & Best Practices                                                                                                                                        |
 | :--------------------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **`frequency`** (Carrier)                      | **Texture & Depth.**                 | **Low (20-400 Hz):** Sharp, buzzy, frictional, surface-level. <br> **Mid (400-800 Hz):** Classic rumble. <br> **High (800-4000+ Hz):** Smooth, deep, pressurizing, penetrating. |
-| **`type`** (Waveform)                          | **Sharpness & Character.**           | **`sine`:** Smoothest, purest pressure. **`square`:** Buzzy, electric. **`sawtooth`:** Sharp, frictional, rough. **`pink_noise`:** Full, static-like, immersive.         |
+| **`type`** (Waveform)                          | **Sharpness & Character.**           | **`sine`:** Smoothest, purest pressure. **`square`:** Buzzy, electric. **`sawtooth`:** Sharp, frictional, rough. **`pink_noise`:** Full, static-like.         |
 | **Beat Frequencies**<br>(`freq_1` vs `freq_2`) | **Vibration, Throbbing, Wobble.**    | **Primary method for creating vibration**. Use two `sine` waves with a small frequency difference (e.g., 400 Hz and 415 Hz).                                              |
 | **Filter `type` & `cutoff_frequency`**         | **Tone, Brightness, Muffled/Sharp.** | **`lowpass`:** Duller, deeper, 'thumpier'. **`highpass`:** Thinner, sharper, 'hissier'. Modulating `cutoff_frequency` creates a dynamic "wah-wah" texture.               |
 
@@ -206,7 +208,7 @@ Contains `"left"`, `"right"`, and `"ambient"` keys, each holding an array of Wav
 
 #### **XII. Zonal Layers & Spatial Mapping (`spatial_mapping`)**
 
-When a wave has its `"spatial_mapping"` object enabled, it becomes a **Zonal Layer**. This is the key to creating stationary textures or complex interior sensations. When the `panning_law` is set to `"layered"`, these waves **bypass the Global Panner entirely**. Their volume on the Left and Right channels is determined exclusively by their `spatial_mapping` curves.
+When a wave has its `"spatial_mapping"` object enabled, it becomes a **Zonal Layer**. This is the key to creating stationary textures or complex interior sensations. When the `panning_law` is set to `"layered"`, these waves **bypass the Global Panner entirely**. Their volume on the Left and Right channels is determined exclusively by their `spatial_mapping` curves, which act as **positional volume gates**.
 
 The `"spatial_mapping"` object contains the following keys:
 
@@ -404,6 +406,7 @@ Used to tune the `Internal: Transient Impulse` source, which simulates a damped 
 | **`input_inertia`** | float | `0.15` | Yes | Inertial Smoothing. Simulates physical mass by applying a low-pass filter to the raw input. Higher values (0.0-0.99) create a heavy, fluid sensation and smooth out jagged tracking data, but introduce latency and reduce the intensity of derivative-based effects (Friction, Jolt). |
 | **`motion_direction_slew_s`** | float | `0.1` | Yes | Direction Smoothing. Time in seconds to interpolate the `Primary Motion: Direction` signal when reversing. Prevents click/pop artifacts on turnaround. |
 | **`motion_direction_deadzone`** | float | `0.001` | Yes | The minimum velocity required to register a change in direction. |
+| **`motion_cycle_hysteresis`** | float | `0.02` | Yes | The distance (0.0-1.0) the device must travel in the opposite direction to register a "Turnaround" event for the Motion Cycle Random source. |
 
 ---
 
@@ -543,6 +546,7 @@ A list of rule objects that define the scene's internal logic.
 | **`"Internal: Tension"`**           | `0.0` to `1.0`          | Represents the magnitude of skin stretch/drag. Rises with movement, **holds during pauses** (static friction), and decays slowly. Tuned by `internal_tension_...`. |
 | **`Internal: Shear`**               | `-1.0` to `1.0`         | Represents the directional stretch. Positive on withdrawal, Negative on insertion. **Holds during pauses.** Tuned by `internal_tension_...`. |
 | **`Internal: Motion Span`**         | `0.0` to `1.0`          | Represents the peak-to-peak amplitude (travel length) of the current motion. Useful for detecting small vs. large movements. |
+| **`Internal: Motion Cycle Random`** | `0.0` to `1.0`          | A "Sample & Hold" random value that updates only when motion direction reverses. Creates per-sweep variation. Tuned by `motion_cycle_hysteresis`. |
 | **`Internal: Transient Impulse`**   | `0.0` to `1.0`          | A physics-based "ripple" signal that triggers on jolt/impact. Tuned by `impulse_...` parameters. |
 | `"State: <variable_name>"`          | Any float               | A custom variable set and modified by other modulation rules. |
 | `"Hotkey: <name>"`                  | `0.0` / `1.0`           | The on/off state of a scene-specific hotkey. |
@@ -568,7 +572,7 @@ The `target` key in a modulation rule is a string composed of dot-separated part
 | **Internal Loop** | `Loop.<parameter>` | `Loop.time_s` | |
 | **Zonal** | `Zonal.<parameter>` | `Zonal.pressure` | |
 | **Motion Feel** | `MotionFeel.<Axis>.<parameter>` | `MotionFeel.L1.amount` | |
-| **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia` and all `vas_`, `impulse_`, `motion_`, `somatic_` parameters. |
+| **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia`, `motion_cycle_hysteresis` and all `vas_`, `impulse_`, `motion_`, `somatic_` parameters. |
 | **System LFO** | `System LFO.<lfo_name>.<parameter>` | `System LFO.Heartbeat.frequency` | |
 | **Internal Driver** | `Internal: Primary Motion Driver.value` | `Internal: Primary Motion Driver.value` | |
 | **Scene Transition**| `Scene.TransitionTo.<playlist_index>` | `Scene.TransitionTo.2` | |
