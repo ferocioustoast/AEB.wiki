@@ -548,7 +548,7 @@ A list of rule objects that define the scene's internal logic.
 | **`Internal: Shear`**               | `-1.0` to `1.0`         | Represents the directional stretch. Positive on withdrawal, Negative on insertion. **Holds during pauses.** Tuned by `internal_tension_...`. |
 | **`Internal: Motion Span`**         | `0.0` to `1.0`          | Represents the peak-to-peak amplitude (travel length) of the current motion. Useful for detecting small vs. large movements. |
 | **`Internal: Motion Cycle Random`** | `0.0` to `1.0`          | A "Sample & Hold" random value that updates only when motion direction reverses. Creates per-sweep variation. Tuned by `motion_cycle_hysteresis`. |
-| **`Internal: Differential Potential`**| `0.0` to `1.0`        | A calculated value representing stereo divergence. `0.0` indicates the motion is centered (equal channel volume). `1.0` indicates the motion is at a physical extreme (hard panned). Ideal for "Edge Play" effects. |
+| **`Internal: Differential Potential`**| `0.0` to `1.0`        | A calculated value representing stereo divergence. `0.0` indicates the motion is centered (equal channel volume). `1.0` indicates the motion is at a physical extreme (hard panned). Ideal for effects at the edges. |
 | **`Internal: Transient Impulse`**   | `0.0` to `1.0`          | A physics-based "ripple" signal that triggers on jolt/impact. Tuned by `impulse_...` parameters. |
 | `"State: <variable_name>"`          | Any float               | A custom variable set and modified by other modulation rules. |
 | `"Hotkey: <name>"`                  | `0.0` / `1.0`           | The on/off state of a scene-specific hotkey. |
