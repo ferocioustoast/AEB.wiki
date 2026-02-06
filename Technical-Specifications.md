@@ -1,4 +1,4 @@
-### **AEB Scene File: Technical Specification v2.1.3**
+### **AEB Scene File: Technical Specification v2.1.4**
 
 #### **I. Document Purpose**
 
@@ -43,6 +43,7 @@ This is the most critical concept to understand when designing a scene. AEB's en
     *   `Internal: Transient Impulse`: A physics-derived ripple/impact signal that triggers on jolt/acceleration spikes.
     *   `Primary Motion: Velocity`: A continuous signal representing the speed of the sweep, allowing for effects that react differently to going down vs. going up.
     *   `Primary Motion: Direction`: A stateful signal (Uni/Bi) indicating the *current direction of travel*. Perfect for simulating Anisotropic Haptics (textures that feel different when moving forward vs. reverse, even at very slow speeds).
+    *   **`Internal: Differential Potential`**: A signal representing stereo spread (0.0 = Center, 1.0 = Edge). Useful for applying effects only at the physical extremes of a movement.
     *   `TCode: V-A0`: A bipolar "Pneumatics" signal representing air pressure (Suction/Compression) based on velocity and positional seal.
 
 **The Law of Audibility: Activity is Required**
@@ -115,7 +116,7 @@ For the purposes of all positional calculations, the coordinate system is consis
 | Technical Parameter / Concept                  | Sensory Effect & Character           | Design Heuristics & Best Practices                                                                                                                                        |
 | :--------------------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **`frequency`** (Carrier)                      | **Texture & Depth.**                 | **Low (20-400 Hz):** Sharp, buzzy, frictional, surface-level. <br> **Mid (400-800 Hz):** Classic rumble. <br> **High (800-4000+ Hz):** Smooth, deep, pressurizing, penetrating. |
-| **`type`** (Waveform)                          | **Sharpness & Character.**           | **`sine`:** Smoothest, purest pressure. **`square`:** Buzzy, electric. **`sawtooth`:** Sharp, frictional, rough. **`pink_noise`:** Full, static-like.         |
+| **`type`** (Waveform)                          | **Sharpness & Character.**           | **`sine`:** Smoothest, purest pressure. **`square`:** Buzzy, electric. **`sawtooth`:** Sharp, frictional, rough. **`pink_noise`:** Full, static-like.                |
 | **Beat Frequencies**<br>(`freq_1` vs `freq_2`) | **Vibration, Throbbing, Wobble.**    | **Primary method for creating vibration**. Use two `sine` waves with a small frequency difference (e.g., 400 Hz and 415 Hz).                                              |
 | **Filter `type` & `cutoff_frequency`**         | **Tone, Brightness, Muffled/Sharp.** | **`lowpass`:** Duller, deeper, 'thumpier'. **`highpass`:** Thinner, sharper, 'hissier'. Modulating `cutoff_frequency` creates a dynamic "wah-wah" texture.               |
 
@@ -547,6 +548,7 @@ A list of rule objects that define the scene's internal logic.
 | **`Internal: Shear`**               | `-1.0` to `1.0`         | Represents the directional stretch. Positive on withdrawal, Negative on insertion. **Holds during pauses.** Tuned by `internal_tension_...`. |
 | **`Internal: Motion Span`**         | `0.0` to `1.0`          | Represents the peak-to-peak amplitude (travel length) of the current motion. Useful for detecting small vs. large movements. |
 | **`Internal: Motion Cycle Random`** | `0.0` to `1.0`          | A "Sample & Hold" random value that updates only when motion direction reverses. Creates per-sweep variation. Tuned by `motion_cycle_hysteresis`. |
+| **`Internal: Differential Potential`**| `0.0` to `1.0`        | A calculated value representing stereo divergence. `0.0` indicates the motion is centered (equal channel volume). `1.0` indicates the motion is at a physical extreme (hard panned). Ideal for "Edge Play" effects. |
 | **`Internal: Transient Impulse`**   | `0.0` to `1.0`          | A physics-based "ripple" signal that triggers on jolt/impact. Tuned by `impulse_...` parameters. |
 | `"State: <variable_name>"`          | Any float               | A custom variable set and modified by other modulation rules. |
 | `"Hotkey: <name>"`                  | `0.0` / `1.0`           | The on/off state of a scene-specific hotkey. |
