@@ -1,4 +1,4 @@
-### **AEB Scene File: Technical Specification v2.1.4**
+### **AEB Scene File: Technical Specification v2.1.5**
 
 #### **I. Document Purpose**
 
@@ -40,6 +40,7 @@ This is the most critical concept to understand when designing a scene. AEB's en
     *   `Internal: Shear`: A physics-derived value representing directional drag.
     *   `Internal: System Excitation`: A physics-derived value representing the "heat" or intensity of the current session, used for long-term evolution.
     *   `Internal: Kinetic Stress`: A fast-acting signal representing "friction" or mechanical load, spiking during sudden acceleration or rough handling.
+    *   `Internal: Kinetic Impact`: A physics-derived signal representing the collision force when motion hits the mechanical limits (0.0 or 1.0) with velocity. Creates "thud" or "wall" sensations.
     *   `Internal: Transient Impulse`: A physics-derived ripple/impact signal that triggers on jolt/acceleration spikes.
     *   `Primary Motion: Velocity`: A continuous signal representing the speed of the sweep, allowing for effects that react differently to going down vs. going up.
     *   `Primary Motion: Direction`: A stateful signal (Uni/Bi) indicating the *current direction of travel*. Perfect for simulating Anisotropic Haptics (textures that feel different when moving forward vs. reverse, even at very slow speeds).
@@ -382,6 +383,15 @@ This section covers all built-in signal generators, from simple oscillators to c
 | **`internal_tension_limit`** | float | `0.1` | Yes | The normalized distance the skin stretches before "slipping". Lower values feel tighter/shorter. |
 | **`internal_tension_release_rate`** | float | `0.5` | Yes | How fast (per second) the Tension/Shear values decay when motion stops. |
 
+##### **Kinetic Impact (Collision Physics)**
+Used to tune the `Internal: Kinetic Impact` source, which simulates the physical collision when hitting the top or bottom of the stroke.
+
+| Key | Type | Default | Modulatable | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| **`impact_threshold`** | float | `0.2` | Yes | The minimum velocity required to trigger a collision impulse. |
+| **`impact_decay_s`** | float | `0.25` | Yes | How fast the impact sensation fades out. |
+| **`impact_zone_size`** | float | `0.05` | Yes | The size of the "wall" at the top and bottom of the motion range. |
+
 ##### **Transient Impulse (Virtual Ripple Physics)**
 Used to tune the `Internal: Transient Impulse` source, which simulates a damped spring mass reacting to jolts.
 
@@ -550,6 +560,7 @@ A list of rule objects that define the scene's internal logic.
 | **`Internal: Motion Cycle Random`** | `0.0` to `1.0`          | A "Sample & Hold" random value that updates only when motion direction reverses. Creates per-sweep variation. Tuned by `motion_cycle_hysteresis`. |
 | **`Internal: Differential Potential`**| `0.0` to `1.0`        | A calculated value representing stereo divergence. `0.0` indicates the motion is centered (equal channel volume). `1.0` indicates the motion is at a physical extreme (hard panned). Ideal for effects at the edges. |
 | **`Internal: Transient Impulse`**   | `0.0` to `1.0`          | A physics-based "ripple" signal that triggers on jolt/impact. Tuned by `impulse_...` parameters. |
+| **`Internal: Kinetic Impact`**      | `0.0` to `1.0`          | A physics-based signal representing collision forces at the motion limits (0.0/1.0). Tuned by `impact_...` parameters. |
 | `"State: <variable_name>"`          | Any float               | A custom variable set and modified by other modulation rules. |
 | `"Hotkey: <name>"`                  | `0.0` / `1.0`           | The on/off state of a scene-specific hotkey. |
 | `"Primary Motion: Position"`        | `0.0` to `1.0`          | The final, authoritative `0.0-1.0` signal that is actively driving the Global Panner, regardless of which input source has priority. |
@@ -574,7 +585,7 @@ The `target` key in a modulation rule is a string composed of dot-separated part
 | **Internal Loop** | `Loop.<parameter>` | `Loop.time_s` | |
 | **Zonal** | `Zonal.<parameter>` | `Zonal.pressure` | |
 | **Motion Feel** | `MotionFeel.<Axis>.<parameter>` | `MotionFeel.L1.amount` | |
-| **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia`, `motion_cycle_hysteresis` and all `vas_`, `impulse_`, `motion_`, `somatic_` parameters. |
+| **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia`, `motion_cycle_hysteresis` and all `vas_`, `impulse_`, `motion_`, `somatic_`, and `impact_` parameters. |
 | **System LFO** | `System LFO.<lfo_name>.<parameter>` | `System LFO.Heartbeat.frequency` | |
 | **Internal Driver** | `Internal: Primary Motion Driver.value` | `Internal: Primary Motion Driver.value` | |
 | **Scene Transition**| `Scene.TransitionTo.<playlist_index>` | `Scene.TransitionTo.2` | |
