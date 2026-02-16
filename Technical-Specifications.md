@@ -1,4 +1,4 @@
-### **AEB Scene File: Technical Specification v2.1.5**
+### **AEB Scene File: Technical Specification v2.1.6**
 
 #### **I. Document Purpose**
 
@@ -42,6 +42,7 @@ This is the most critical concept to understand when designing a scene. AEB's en
     *   `Internal: Kinetic Stress`: A fast-acting signal representing "friction" or mechanical load, spiking during sudden acceleration or rough handling.
     *   `Internal: Kinetic Impact`: A physics-derived signal representing the collision force when motion hits the mechanical limits (0.0 or 1.0) with velocity. Creates "thud" or "wall" sensations.
     *   `Internal: Transient Impulse`: A physics-derived ripple/impact signal that triggers on jolt/acceleration spikes.
+    *   **`Internal: Spatial Texture`**: An oscillating signal based on distance traveled, not time. Simulates physical surface topology (ridges, bumps).
     *   `Primary Motion: Velocity`: A continuous signal representing the speed of the sweep, allowing for effects that react differently to going down vs. going up.
     *   `Primary Motion: Direction`: A stateful signal (Uni/Bi) indicating the *current direction of travel*. Perfect for simulating Anisotropic Haptics (textures that feel different when moving forward vs. reverse, even at very slow speeds).
     *   **`Internal: Differential Potential`**: A signal representing stereo spread (0.0 = Center, 1.0 = Edge). Useful for applying effects only at the physical extremes of a movement.
@@ -118,6 +119,7 @@ For the purposes of all positional calculations, the coordinate system is consis
 | :--------------------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **`frequency`** (Carrier)                      | **Texture & Depth.**                 | **Low (20-400 Hz):** Sharp, buzzy, frictional, surface-level. <br> **Mid (400-800 Hz):** Classic rumble. <br> **High (800-4000+ Hz):** Smooth, deep, pressurizing, penetrating. |
 | **`type`** (Waveform)                          | **Sharpness & Character.**           | **`sine`:** Smoothest, purest pressure. **`square`:** Buzzy, electric. **`sawtooth`:** Sharp, frictional, rough. **`pink_noise`:** Full, static-like.                |
+| **`spatial_texture_density`**                  | **Surface Roughness/Detail.**        | Controls the number of "bumps" per unit of distance. **Low (1-10):** Large, distinct ridges. **High (40-100):** Fine, zipper-like texture.                            |
 | **Beat Frequencies**<br>(`freq_1` vs `freq_2`) | **Vibration, Throbbing, Wobble.**    | **Primary method for creating vibration**. Use two `sine` waves with a small frequency difference (e.g., 400 Hz and 415 Hz).                                              |
 | **Filter `type` & `cutoff_frequency`**         | **Tone, Brightness, Muffled/Sharp.** | **`lowpass`:** Duller, deeper, 'thumpier'. **`highpass`:** Thinner, sharper, 'hissier'. Modulating `cutoff_frequency` creates a dynamic "wah-wah" texture.               |
 
@@ -392,6 +394,14 @@ Used to tune the `Internal: Kinetic Impact` source, which simulates the physical
 | **`impact_decay_s`** | float | `0.25` | Yes | How fast the impact sensation fades out. |
 | **`impact_zone_size`** | float | `0.05` | Yes | The size of the "wall" at the top and bottom of the motion range. |
 
+##### **Spatial Texture (Distance-Based Physics)**
+Used to tune the `Internal: Spatial Texture` source, which simulates physical surface features like ridges or bumps that are locked to position.
+
+| Key | Type | Default | Modulatable | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| **`spatial_texture_density`** | float | `20.0` | Yes | The number of full waveform cycles that occur over the entire `0.0` to `1.0` motion range. Higher values = finer, denser texture. |
+| **`spatial_texture_waveform`**| string| `'sine'`| Yes | The shape of the texture bumps (`sine`, `triangle`, `square`, `sawtooth`). |
+
 ##### **Transient Impulse (Virtual Ripple Physics)**
 Used to tune the `Internal: Transient Impulse` source, which simulates a damped spring mass reacting to jolts.
 
@@ -556,6 +566,7 @@ A list of rule objects that define the scene's internal logic.
 | `"Internal: Kinetic Stress"`        | `0.0` to `1.0`          | Represents "Friction" or mechanical load. Spikes during sudden acceleration or rough movement. Tuned by `somatic_stress_...`. |
 | **`"Internal: Tension"`**           | `0.0` to `1.0`          | Represents the magnitude of skin stretch/drag. Rises with movement, **holds during pauses** (static friction), and decays slowly. Tuned by `internal_tension_...`. |
 | **`Internal: Shear`**               | `-1.0` to `1.0`         | Represents the directional stretch. Positive on withdrawal, Negative on insertion. **Holds during pauses.** Tuned by `internal_tension_...`. |
+| **`"Internal: Spatial Texture"`**   | `0.0` to `1.0`          | An oscillating signal whose phase is locked to `Primary Motion: Position`. Simulates physical ridges/bumps. Features a built-in safety fade that reduces amplitude at high speeds to prevent aliasing. Tuned by `spatial_texture_...` parameters. |
 | **`Internal: Motion Span`**         | `0.0` to `1.0`          | Represents the peak-to-peak amplitude (travel length) of the current motion. Useful for detecting small vs. large movements. |
 | **`Internal: Motion Cycle Random`** | `0.0` to `1.0`          | A "Sample & Hold" random value that updates only when motion direction reverses. Creates per-sweep variation. Tuned by `motion_cycle_hysteresis`. |
 | **`Internal: Differential Potential`**| `0.0` to `1.0`        | A calculated value representing stereo divergence. `0.0` indicates the motion is centered (equal channel volume). `1.0` indicates the motion is at a physical extreme (hard panned). Ideal for effects at the edges. |
@@ -585,7 +596,7 @@ The `target` key in a modulation rule is a string composed of dot-separated part
 | **Internal Loop** | `Loop.<parameter>` | `Loop.time_s` | |
 | **Zonal** | `Zonal.<parameter>` | `Zonal.pressure` | |
 | **Motion Feel** | `MotionFeel.<Axis>.<parameter>` | `MotionFeel.L1.amount` | |
-| **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia`, `motion_cycle_hysteresis` and all `vas_`, `impulse_`, `motion_`, `somatic_`, and `impact_` parameters. |
+| **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia`, `motion_cycle_hysteresis`, and all `vas_`, `impulse_`, `motion_`, `somatic_`, and `impact_` parameters, `spatial_texture_density`, and `spatial_texture_waveform`. |
 | **System LFO** | `System LFO.<lfo_name>.<parameter>` | `System LFO.Heartbeat.frequency` | |
 | **Internal Driver** | `Internal: Primary Motion Driver.value` | `Internal: Primary Motion Driver.value` | |
 | **Scene Transition**| `Scene.TransitionTo.<playlist_index>` | `Scene.TransitionTo.2` | |
