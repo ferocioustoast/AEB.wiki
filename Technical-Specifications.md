@@ -1,4 +1,4 @@
-### **AEB Scene File: Technical Specification v2.1.6**
+### **AEB Scene File: Technical Specification v2.2.1**
 
 #### **I. Document Purpose**
 
@@ -42,9 +42,10 @@ This is the most critical concept to understand when designing a scene. AEB's en
     *   `Internal: Kinetic Stress`: A fast-acting signal representing "friction" or mechanical load, spiking during sudden acceleration or rough handling.
     *   `Internal: Kinetic Impact`: A physics-derived signal representing the collision force when motion hits the mechanical limits (0.0 or 1.0) with velocity. Creates "thud" or "wall" sensations.
     *   `Internal: Transient Impulse`: A physics-derived ripple/impact signal that triggers on jolt/acceleration spikes.
-    *   **`Internal: Spatial Texture`**: An oscillating signal based on distance traveled, not time. Simulates physical surface topology (ridges, bumps).
+    *   **`Internal: Spatial Texture`**: A signal oscillating based on **distance traveled**, not time. It simulates physical surface topology (ridges, bumps) using either procedural waveforms or a custom-drawn map.
     *   `Primary Motion: Velocity`: A continuous signal representing the speed of the sweep, allowing for effects that react differently to going down vs. going up.
     *   `Primary Motion: Direction`: A stateful signal (Uni/Bi) indicating the *current direction of travel*. Perfect for simulating Anisotropic Haptics (textures that feel different when moving forward vs. reverse, even at very slow speeds).
+    *   **`Internal: Directional Bias`**: A normalized (`0.0` to `1.0`) signal derived from velocity and a bias weight. Used to create asymmetrical sensations without manual velocity mapping.
     *   **`Internal: Differential Potential`**: A signal representing stereo spread (0.0 = Center, 1.0 = Edge). Useful for applying effects only at the physical extremes of a movement.
     *   `TCode: V-A0`: A bipolar "Pneumatics" signal representing air pressure (Suction/Compression) based on velocity and positional seal.
 
@@ -67,7 +68,7 @@ The following parameters are **intentionally excluded** from real-time modulatio
 | Excluded Parameter(s) | Rationale for Exclusion |
 | :--- | :--- |
 | **Waveform `type`** | **Safety Critical.** Modulating a generator's core synthesis algorithm in the audio thread risks phase discontinuities, which can manifest as dangerous, high-voltage audio clicks. The safe method to switch textures is to use multiple waves and modulate their `gate` or `amplitude`. A generator's core algorithm is a static **definition** and is not modulatable. |
-| **Complex Objects** (`positional_mapping`, `spatial_mapping`, `positional_ambient_mapping`, `loop_ranges`) | **Architectural Limitation.** The engine is not designed to safely modify the structure of complex objects (dictionaries, lists of lists) in a real-time loop. |
+| **Complex Objects** (`positional_mapping`, `spatial_mapping`, `positional_ambient_mapping`, `loop_ranges`, `spatial_texture_map_custom`) | **Architectural Limitation.** The engine is not designed to safely modify the structure of complex objects (dictionaries, lists of lists) in a real-time loop. |
 | **One-Shot Timer Triggers** (`delay_...` params) | **System Stability.** Modulating these parameters would risk spawning an uncontrollable number of `threading.Timer` objects, leading to resource exhaustion and critical application failure. |
 | **File Paths** (`sampler_filepath`) | **Performance Critical.** Modulating a file path would require the real-time engine to perform blocking I/O operations (filesystem checks, cache lookups), which would cause catastrophic audio stuttering. |
 
@@ -119,7 +120,7 @@ For the purposes of all positional calculations, the coordinate system is consis
 | :--------------------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **`frequency`** (Carrier)                      | **Texture & Depth.**                 | **Low (20-400 Hz):** Sharp, buzzy, frictional, surface-level. <br> **Mid (400-800 Hz):** Classic rumble. <br> **High (800-4000+ Hz):** Smooth, deep, pressurizing, penetrating. |
 | **`type`** (Waveform)                          | **Sharpness & Character.**           | **`sine`:** Smoothest, purest pressure. **`square`:** Buzzy, electric. **`sawtooth`:** Sharp, frictional, rough. **`pink_noise`:** Full, static-like.                |
-| **`spatial_texture_density`**                  | **Surface Roughness/Detail.**        | Controls the number of "bumps" per unit of distance. **Low (1-10):** Large, distinct ridges. **High (40-100):** Fine, zipper-like texture.                            |
+| **`spatial_texture_density`**                  | **Surface Roughness/Detail.**        | Controls the number of "bumps" per unit of distance. **Low (1-10):** Large, distinct ridges. **High (40-100):** Fine, zipper-like texture. (Ignored if `custom` map is used). |
 | **Beat Frequencies**<br>(`freq_1` vs `freq_2`) | **Vibration, Throbbing, Wobble.**    | **Primary method for creating vibration**. Use two `sine` waves with a small frequency difference (e.g., 400 Hz and 415 Hz).                                              |
 | **Filter `type` & `cutoff_frequency`**         | **Tone, Brightness, Muffled/Sharp.** | **`lowpass`:** Duller, deeper, 'thumpier'. **`highpass`:** Thinner, sharper, 'hissier'. Modulating `cutoff_frequency` creates a dynamic "wah-wah" texture.               |
 
@@ -395,12 +396,13 @@ Used to tune the `Internal: Kinetic Impact` source, which simulates the physical
 | **`impact_zone_size`** | float | `0.05` | Yes | The size of the "wall" at the top and bottom of the motion range. |
 
 ##### **Spatial Texture (Distance-Based Physics)**
-Used to tune the `Internal: Spatial Texture` source, which simulates physical surface features like ridges or bumps that are locked to position.
+Used to tune the `Internal: Spatial Texture` source, which simulates physical surface features like ridges or bumps that are locked to position. This system can operate in two modes: **Procedural** (repeating wave based on density) or **Custom** (user-defined lookup map).
 
 | Key | Type | Default | Modulatable | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`spatial_texture_density`** | float | `20.0` | Yes | The number of full waveform cycles that occur over the entire `0.0` to `1.0` motion range. Higher values = finer, denser texture. |
-| **`spatial_texture_waveform`**| string| `'sine'`| Yes | The shape of the texture bumps (`sine`, `triangle`, `square`, `sawtooth`). |
+| **`spatial_texture_waveform`**| string| `'sine'`| Yes | The shape of the texture bumps. Options: `sine`, `triangle`, `square`, `sawtooth` (Procedural), or `custom` (Map-based). |
+| **`spatial_texture_density`** | float | `20.0` | Yes | **Procedural Only.** The number of full waveform cycles that occur over the entire `0.0` to `1.0` motion range. Ignored if `waveform` is `custom`. |
+| **`spatial_texture_map_custom`**| array | `[...]` | No | **Custom Only.** A list of `[position, value]` points defining the specific texture profile. Similar format to `positional_mapping`. Defaults to a flat line `[[0.0, 0.5], [1.0, 0.5]]`. |
 
 ##### **Transient Impulse (Virtual Ripple Physics)**
 Used to tune the `Internal: Transient Impulse` source, which simulates a damped spring mass reacting to jolts.
@@ -428,6 +430,7 @@ Used to tune the `Internal: Transient Impulse` source, which simulates a damped 
 | **`motion_direction_slew_s`** | float | `0.1` | Yes | Direction Smoothing. Time in seconds to interpolate the `Primary Motion: Direction` signal when reversing. Prevents click/pop artifacts on turnaround. |
 | **`motion_direction_deadzone`** | float | `0.001` | Yes | The minimum velocity required to register a change in direction. |
 | **`motion_cycle_hysteresis`** | float | `0.02` | Yes | The distance (0.0-1.0) the device must travel in the opposite direction to register a "Turnaround" event for the Motion Cycle Random source. |
+| **`motion_directional_bias`** | float | `0.0` | Yes | Weights the intensity based on direction. Range `-1.0` to `1.0`. Positive (`+1.0`) amplifies Extension (0->1). Negative (`-1.0`) amplifies Return (1->0). Neutral at `0.0`. |
 
 ---
 
@@ -566,10 +569,11 @@ A list of rule objects that define the scene's internal logic.
 | `"Internal: Kinetic Stress"`        | `0.0` to `1.0`          | Represents "Friction" or mechanical load. Spikes during sudden acceleration or rough movement. Tuned by `somatic_stress_...`. |
 | **`"Internal: Tension"`**           | `0.0` to `1.0`          | Represents the magnitude of skin stretch/drag. Rises with movement, **holds during pauses** (static friction), and decays slowly. Tuned by `internal_tension_...`. |
 | **`Internal: Shear`**               | `-1.0` to `1.0`         | Represents the directional stretch. Positive on withdrawal, Negative on insertion. **Holds during pauses.** Tuned by `internal_tension_...`. |
-| **`"Internal: Spatial Texture"`**   | `0.0` to `1.0`          | An oscillating signal whose phase is locked to `Primary Motion: Position`. Simulates physical ridges/bumps. Features a built-in safety fade that reduces amplitude at high speeds to prevent aliasing. Tuned by `spatial_texture_...` parameters. |
+| **`"Internal: Spatial Texture"`**   | `0.0` to `1.0`          | An oscillating signal whose phase is locked to `Primary Motion: Position`. Simulates physical ridges/bumps. Tuned by `spatial_texture_...` parameters. |
 | **`Internal: Motion Span`**         | `0.0` to `1.0`          | Represents the peak-to-peak amplitude (travel length) of the current motion. Useful for detecting small vs. large movements. |
 | **`Internal: Motion Cycle Random`** | `0.0` to `1.0`          | A "Sample & Hold" random value that updates only when motion direction reverses. Creates per-sweep variation. Tuned by `motion_cycle_hysteresis`. |
 | **`Internal: Differential Potential`**| `0.0` to `1.0`        | A calculated value representing stereo divergence. `0.0` indicates the motion is centered (equal channel volume). `1.0` indicates the motion is at a physical extreme (hard panned). Ideal for effects at the edges. |
+| **`Internal: Directional Bias`**    | `0.0` to `1.0`          | A normalized signal representing directional weight. `0.5` is neutral. If `motion_directional_bias > 0`, approaches `1.0` on Extension and `0.0` on Return. Tuned by `motion_directional_bias`. |
 | **`Internal: Transient Impulse`**   | `0.0` to `1.0`          | A physics-based "ripple" signal that triggers on jolt/impact. Tuned by `impulse_...` parameters. |
 | **`Internal: Kinetic Impact`**      | `0.0` to `1.0`          | A physics-based signal representing collision forces at the motion limits (0.0/1.0). Tuned by `impact_...` parameters. |
 | `"State: <variable_name>"`          | Any float               | A custom variable set and modified by other modulation rules. |
@@ -596,7 +600,7 @@ The `target` key in a modulation rule is a string composed of dot-separated part
 | **Internal Loop** | `Loop.<parameter>` | `Loop.time_s` | |
 | **Zonal** | `Zonal.<parameter>` | `Zonal.pressure` | |
 | **Motion Feel** | `MotionFeel.<Axis>.<parameter>` | `MotionFeel.L1.amount` | |
-| **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia`, `motion_cycle_hysteresis`, and all `vas_`, `impulse_`, `motion_`, `somatic_`, and `impact_` parameters, `spatial_texture_density`, and `spatial_texture_waveform`. |
+| **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia`, `motion_cycle_hysteresis`, `motion_directional_bias`, and all `vas_`, `impulse_`, `motion_`, `somatic_`, and `impact_` parameters, `spatial_texture_density`, and `spatial_texture_waveform`. |
 | **System LFO** | `System LFO.<lfo_name>.<parameter>` | `System LFO.Heartbeat.frequency` | |
 | **Internal Driver** | `Internal: Primary Motion Driver.value` | `Internal: Primary Motion Driver.value` | |
 | **Scene Transition**| `Scene.TransitionTo.<playlist_index>` | `Scene.TransitionTo.2` | |
@@ -612,7 +616,8 @@ The `target` key in a modulation rule is a string composed of dot-separated part
 | **`target`** | string | `"left.0.amplitude"`| No | The parameter that will be changed by this rule. |
 | **`amount`** | float or string | `1.0` | Yes | The strength of the modulation. **Special behavior:** For `set` mode, if this key is omitted entirely, the raw `source` value will be used instead of a fixed number. |
 | **`mode`** | string | `"additive"`| No | How the modulation is applied (`additive`, `multiplicative`, `set`). In `set` mode, the `amount` is used as a fixed value; if `amount` is not specified, the `source` value is used. |
-| **`curve`** | string | `"linear"`| No | The response curve applied to the source value. |
+| **`curve`** | string | `"linear"`| No | The response curve applied to the source value (`linear`, `exponential`, `logarithmic`, `custom`). |
+| **`custom_curve_data`** | array | `null` | No | **Custom Only.** A list of `[input, output]` points defining the transfer function when `curve` is set to `"custom"`. Points must be sorted by input (x). Linear interpolation is performed between points. Example: `[[0.0, 0.0], [0.5, 1.0], [1.0, 0.0]]` (Bell curve). |
 | **`clamp_min`**| float | `-99999.0` | No | Constrains the minimum final output value of the target parameter. |
 | **`clamp_max`**| float | `99999.0` | No | Constrains the maximum final output value of the target parameter. |
 | **`conditions`** | array | `[]` | No | A list of Condition Objects that must be met for this rule to be active. |
