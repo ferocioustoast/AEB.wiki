@@ -1,4 +1,4 @@
-### **AEB Scene File: Technical Specification v2.2.1**
+### **AEB Scene File: Technical Specification v2.2.2**
 
 #### **I. Document Purpose**
 
@@ -120,6 +120,7 @@ For the purposes of all positional calculations, the coordinate system is consis
 | :--------------------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **`frequency`** (Carrier)                      | **Texture & Depth.**                 | **Low (20-400 Hz):** Sharp, buzzy, frictional, surface-level. <br> **Mid (400-800 Hz):** Classic rumble. <br> **High (800-4000+ Hz):** Smooth, deep, pressurizing, penetrating. |
 | **`type`** (Waveform)                          | **Sharpness & Character.**           | **`sine`:** Smoothest, purest pressure. **`square`:** Buzzy, electric. **`sawtooth`:** Sharp, frictional, rough. **`pink_noise`:** Full, static-like.                |
+| **`phase_jitter_amount`**                      | **Micro-chaos / Friction.**          | **0.0:** Clean, digital, sterile. <br> **0.2:** Matte, dry, realistic drag. <br> **1.0:** Rough, sandy, heavy friction (or granular scrubbing on Samplers). |
 | **`spatial_texture_density`**                  | **Surface Roughness/Detail.**        | Controls the number of "bumps" per unit of distance. **Low (1-10):** Large, distinct ridges. **High (40-100):** Fine, zipper-like texture. (Ignored if `custom` map is used). |
 | **Beat Frequencies**<br>(`freq_1` vs `freq_2`) | **Vibration, Throbbing, Wobble.**    | **Primary method for creating vibration**. Use two `sine` waves with a small frequency difference (e.g., 400 Hz and 415 Hz).                                              |
 | **Filter `type` & `cutoff_frequency`**         | **Tone, Brightness, Muffled/Sharp.** | **`lowpass`:** Duller, deeper, 'thumpier'. **`highpass`:** Thinner, sharper, 'hissier'. Modulating `cutoff_frequency` creates a dynamic "wah-wah" texture.               |
@@ -178,6 +179,7 @@ Contains `"left"`, `"right"`, and `"ambient"` keys, each holding an array of Wav
 | `type`                      | string  | `"sine"`         | No          | The fundamental shape of the oscillator.                                                                                                        |
 | `frequency`                 | float   | `987.0`          | Yes         | The base pitch in Hertz (Hz). Determines the core texture.                                                                                      |
 | `amplitude`                 | float   | `1.0`            | Yes         | The volume or intensity of this specific wave.                                                                                                  |
+| `phase_jitter_amount`       | float   | `0.0`            | Yes         | Adds random phase noise (0.0-1.0). Simulates friction, grit, or granular textures on Samplers. 
 | `gate`                      | boolean | `true`           | Yes         | A switch to play/mute the wave instantly. Useful for logic gates. Modulate with `set`.                                   |
 | `duty_cycle`                | float   | `1.0`            | Yes         | For `square` waves, the pulse width. For others, a 'stutter' effect.                                                                            |
 | `lfo_enabled`               | boolean | `false`          | Yes         | Toggles the Low-Frequency Oscillator on or off for this wave.                                                                                   |
