@@ -1,4 +1,4 @@
-### **AEB Scene File: Technical Specification v2.2.2**
+### **AEB Scene File: Technical Specification v2.4.0**
 
 #### **I. Document Purpose**
 
@@ -121,9 +121,20 @@ For the purposes of all positional calculations, the coordinate system is consis
 | **`frequency`** (Carrier)                      | **Texture & Depth.**                 | **Low (20-400 Hz):** Sharp, buzzy, frictional, surface-level. <br> **Mid (400-800 Hz):** Classic rumble. <br> **High (800-4000+ Hz):** Smooth, deep, pressurizing, penetrating. |
 | **`type`** (Waveform)                          | **Sharpness & Character.**           | **`sine`:** Smoothest, purest pressure. **`square`:** Buzzy, electric. **`sawtooth`:** Sharp, frictional, rough. **`pink_noise`:** Full, static-like.                |
 | **`phase_jitter_amount`**                      | **Micro-chaos / Friction.**          | **0.0:** Clean, digital, sterile. <br> **0.2:** Matte, dry, realistic drag. <br> **1.0:** Rough, sandy, heavy friction (or granular scrubbing on Samplers). |
+| **`spectral_tilt`**                            | **Friction Heat / Edge.**            | **0.0:** Standard additive harmonic series. **1.0:** Adds a full high-freq sawtooth buzz. Use `Primary Motion: Speed` to map Tilt for dynamic "heat" during fast motion. |
+| **`odd_even_bias`**                            | **Hollowness / Body.**               | **-1.0 (Odd):** Suppresses even harmonics (Square-like, hollow). **+1.0 (Even):** Suppresses odd harmonics (Octave shift up). Modulate to morph timbre shape. |
 | **`spatial_texture_density`**                  | **Surface Roughness/Detail.**        | Controls the number of "bumps" per unit of distance. **Low (1-10):** Large, distinct ridges. **High (40-100):** Fine, zipper-like texture. (Ignored if `custom` map is used). |
 | **Beat Frequencies**<br>(`freq_1` vs `freq_2`) | **Vibration, Throbbing, Wobble.**    | **Primary method for creating vibration**. Use two `sine` waves with a small frequency difference (e.g., 400 Hz and 415 Hz).                                              |
 | **Filter `type` & `cutoff_frequency`**         | **Tone, Brightness, Muffled/Sharp.** | **`lowpass`:** Duller, deeper, 'thumpier'. **`highpass`:** Thinner, sharper, 'hissier'. Modulating `cutoff_frequency` creates a dynamic "wah-wah" texture.               |
+
+##### **Sampler Modes: Time vs. Texture**
+
+The Sampler supports multiple playback modes (`sampler_loop_mode`) that drastically change the sensation.
+
+| Mode | Sensation | Use Case | Notes |
+| :--- | :--- | :--- | :--- |
+| **`Forward Loop`** | **Rhythmic / Musical.** Plays the sample over and over. | Creating a "heartbeat", "engine", or "pulse" that continues regardless of motion. | Pitch is controlled by `sampler_frequency`. |
+| **`Scrub`** | **Physical Surface.** The audio file becomes a terrain map. Playback position is locked to `Primary Motion: Position`. | Simulating dragging a probe across a physical texture (e.g., sandpaper, ridges). | **Pitch is controlled by movement speed.** Fast = High Pitch. Slow = Low Pitch. <br> **Sting Warning:** Low frequency samples (<200Hz) will feel "stingy" or "biting" at slow speeds. Use **Highpass** filters or **Noise** samples for better texture. |
 
 ##### **Choosing a Panning Law: A Guide to Sensation**
 
@@ -200,16 +211,19 @@ Contains `"left"`, `"right"`, and `"ambient"` keys, each holding an array of Wav
 | `pan`                       | float   | `0.0`            | Yes         | For Moving Layers, sets the initial stereo position. For Zonal Layers, sets the stereo anchor point.                                            |
 | `spatial_mapping`           | object  | `null`           | Yes         | If enabled, designates this wave as a Zonal Layer. See Section XII.                                                                             |
 | `comment`                   | string  | `""`             | No          | A non-functional text field for notes.                                                                                                          |
-| `harmonics`                 | array   | `[...]`          | Yes*        | For `additive` type only. The array itself is not directly modulatable, but individual harmonics are targetable via `h1_amp` through `h16_amp`. |
+| `harmonics`                 | array   | `[1.0, 0.0...]`  | Yes*        | For `additive` type only. A list of exactly 16 float values (0.0-1.0). **No objects/dictionaries.** Frequency is fixed integer multiples. Individual harmonics are targetable via h1_amp through h16_amp. |
 | `additive_waveform`         | string  | `"sine"`         | Yes         | For `additive` type only. The base shape for each harmonic.                                                                                     |
+| `spectral_tilt`             | float   | `0.0`            | Yes         | For `additive` type only. `0.0` to `1.0`. Injects high-frequency content (1/n series) for brightness/buzz.                                      |
+| `odd_even_bias`             | float   | `0.0`            | Yes         | For `additive` type only. `-1.0` to `1.0`. Attenuates harmonics by parity. -1.0=Odd (Hollow/Square), +1.0=Even (Octave shift).                  |
 | `sampler_filepath`          | string  | `""`             | No          | For `sampler` type. Path to the audio file.                                                                                                     |
-| `sampler_frequency`         | float   | `0.0`            | Yes         | For `sampler` type. The target pitch to play the sample at.                                                                                     |
+| `sampler_frequency`         | float   | `0.0`            | Yes         | For `sampler` type. The target pitch to play the sample at. (Ignored in Scrub mode).                                                            |
 | `sampler_force_pitch`       | boolean | `false`          | No          | For `sampler` type. If `true`, forces the original pitch.                                                                                       |
 | `sampler_original_pitch`    | float   | `100.0`          | No          | The manually-defined original pitch if `sampler_force_pitch` is `true`.                                                                         |
-| `sampler_loop_mode`         | string  | `"Forward Loop"` | No          | For `sampler` type. `"Forward Loop"` or `"Off (One-Shot)"`.                                                                                     |
+| `sampler_loop_mode`         | string  | `"Forward Loop"` | No          | For `sampler` type. `"Forward Loop"`, `"Off (One-Shot)"`, or `"Scrub"`.                                                                         |
 | `sampler_loop_start`        | float   | `0.0`            | Yes         | The start point of the loop as a percentage (0.0-1.0).                                                                                          |
 | `sampler_loop_end`          | float   | `1.0`            | Yes         | The end point of the loop as a percentage (0.0-1.0).                                                                                            |
 | `sampler_loop_crossfade_ms` | float   | `10.0`           | Yes         | Duration in milliseconds to crossfade the loop point.                                                                                           |
+| `sampler_scrub_speed_limit` | float   | `80000.0`        | Yes         | For `sampler` type (Scrub mode). Limits the maximum scrubbing frequency (Hz) to prevent dangerous voltage spikes during rapid input changes.    |
 
 ---
 
