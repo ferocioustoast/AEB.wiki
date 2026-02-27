@@ -1,4 +1,4 @@
-### **AEB Scene File: Technical Specification v2.4.0**
+### **AEB Scene File: Technical Specification v2.5.0**
 
 #### **I. Document Purpose**
 
@@ -125,7 +125,7 @@ For the purposes of all positional calculations, the coordinate system is consis
 | **`odd_even_bias`**                            | **Hollowness / Body.**               | **-1.0 (Odd):** Suppresses even harmonics (Square-like, hollow). **+1.0 (Even):** Suppresses odd harmonics (Octave shift up). Modulate to morph timbre shape. |
 | **`spatial_texture_density`**                  | **Surface Roughness/Detail.**        | Controls the number of "bumps" per unit of distance. **Low (1-10):** Large, distinct ridges. **High (40-100):** Fine, zipper-like texture. (Ignored if `custom` map is used). |
 | **Beat Frequencies**<br>(`freq_1` vs `freq_2`) | **Vibration, Throbbing, Wobble.**    | **Primary method for creating vibration**. Use two `sine` waves with a small frequency difference (e.g., 400 Hz and 415 Hz).                                              |
-| **Filter `type` & `cutoff_frequency`**         | **Tone, Brightness, Muffled/Sharp.** | **`lowpass`:** Duller, deeper, 'thumpier'. **`highpass`:** Thinner, sharper, 'hissier'. Modulating `cutoff_frequency` creates a dynamic "wah-wah" texture.               |
+| **Filter `type` & `cutoff_frequency`**         | **Tone, Brightness, Muffled/Sharp.** | **`lowpass`:** Duller, 'thumpier'. **`highpass`:** Thinner, 'hissier'. **`formant`:** Biological, hollow, wet. Modulating `cutoff_frequency` creates "wah-wah" (LP/HP) or changes "throat size" (Formant). |
 
 ##### **Sampler Modes: Time vs. Texture**
 
@@ -135,7 +135,7 @@ The Sampler supports multiple playback modes (`sampler_loop_mode`) that drastica
 | :--- | :--- | :--- | :--- |
 | **`Forward Loop`** | **Rhythmic / Musical.** Plays the sample over and over. | Creating a "heartbeat", "engine", or "pulse" that continues regardless of motion. | Pitch is controlled by `sampler_frequency`. |
 | **`Scrub`** | **Physical Surface.** The audio file becomes a terrain map. Playback position is locked to `Primary Motion: Position`. | Simulating dragging a probe across a physical texture (e.g., sandpaper, ridges). | **Pitch is controlled by movement speed.** Fast = High Pitch. Slow = Low Pitch. <br> **Sting Warning:** Low frequency samples (<200Hz) will feel "stingy" or "biting" at slow speeds. Use **Highpass** filters or **Noise** samples for better texture. |
-
+> 📝 **Nerves feel voltage, not audio. Just because an audio sample sounds like something, does not necessarily mean it will feel like that. It will feel like the shape of the audios waveform not the texture of what it sounds like.**
 ##### **Choosing a Panning Law: A Guide to Sensation**
 
 The `panning_law` setting is a critical choice that defines the rendering model for the scene.
@@ -147,6 +147,16 @@ The `panning_law` setting is a critical choice that defines the rendering model 
 | **`linear`**        | A very distinct feeling of "travel," but with a noticeable drop in intensity in the center.                                                                         | The rate of change (slope) is constant, providing clear positional feedback. However, the total electrical power drops by 50% at the midpoint.               | Scenes where maximum positional detail at the ends is more important than a strong center presence.                                                                        |
 | **`equal_power`**   | A strong sensation in the center, but a "numb" or "pressure" feeling with little sensation of movement at the extreme ends.                                             | A sinusoidal curve that maintains constant *perceived loudness for audio*. The rate of change is very slow at the ends, sacrificing tactile motion feedback. | Scenes designed to have distinct "hotspots" rather than a smooth, continuous glide.                                                                                      |
 | **`custom`**        | User-defined via the Motion Mapper.                                                                                                                                   | The curve is defined by the `positional_mapping` object in the scene file.                                                                                   | Advanced designs requiring a single, asymmetrical, or non-linear panning curve for all moving layers.                                                                      |
+
+##### **Formant Filter & Vowel Morphing**
+
+The `formant` filter type allows the system to simulate biological resonance by modeling the human vocal tract. This changes the meaning of standard filter parameters.
+
+| Formant Mode Parameter | Mapped Technical Parameter | Description |
+| :--- | :--- | :--- |
+| **Vowel Morph** | `filter_formant_vowel` (0.0 - 1.0) | Interpolates between vowel shapes. <br> **0.0:** Deep, hollow "U" / "O". <br> **0.5:** Open "A". <br> **1.0:** Tight, buzzy "E" / "I". |
+| **Formant Shift** | `filter_cutoff_frequency` (Hz) | Scales the size of the vocal tract. <br> **< 1000Hz:** "Giant", deep throat, chesty resonance. <br> **1000Hz:** Neutral/Human. <br> **> 1000Hz:** "Chipmunk", small, tight resonance. |
+| **Formant Intensity** | `filter_resonance_q` | Controls the "singing" quality of the filter. High values make the vowel distinct; low values make it subtle and muffled. |
 
 ---
 
@@ -199,9 +209,10 @@ Contains `"left"`, `"right"`, and `"ambient"` keys, each holding an array of Wav
 | `lfo_frequency`             | float   | `1.0`            | Yes         | The speed of the LFO in Hz, creating the rhythm.                                                                                                |
 | `lfo_depth`                 | float   | `0.5`            | Yes         | How strongly the LFO affects its target parameter.                                                                                              |
 | `filter_enabled`            | boolean | `false`          | Yes         | Toggles the resonant filter on or off for this wave.                                                                                            |
-| `filter_type`               | string  | `"lowpass"`      | Yes         | The type of filter (`lowpass`, `highpass`, `bandpass`).                                                                                         |
-| `filter_cutoff_frequency`   | float   | `1000.0`         | Yes         | The point in the frequency spectrum where the filter takes effect.                                                                              |
-| `filter_resonance_q`        | float   | `0.707`          | Yes         | The 'peak' or 'sharpness' of the filter at the cutoff.                                                                                          |
+| `filter_type`               | string  | `"lowpass"`      | Yes         | The type of filter: `lowpass`, `highpass`, `bandpass`, `notch`, or `formant`.                                                                   |
+| `filter_cutoff_frequency`   | float   | `1000.0`         | Yes         | The threshold frequency (Hz). In `formant` mode, acts as **Formant Shift** (scale).                                                             |
+| `filter_resonance_q`        | float   | `0.707`          | Yes         | The 'peak' or 'sharpness' of the filter. In `formant` mode, acts as **Formant Intensity**.                                                      |
+| `filter_formant_vowel`      | float   | `0.0`            | Yes         | Only used if `filter_type` is `formant`. Morph position (0.0-1.0) between vowel states (U -> O -> A -> E -> I).                                 |
 | `ads_attack_time`           | float   | `0.0`            | Yes         | Time in seconds for the sound to reach full volume. Use small values (e.g., 0.05) on Zonal Layers to prevent "thumping".                        |
 | `ads_decay_time`            | float   | `0.0`            | Yes         | Time in seconds to fall to the sustain level.                                                                                                   |
 | `ads_sustain_level`         | float   | `1.0`            | Yes         | The volume level (0.0-1.0) held while triggered.                                                                                                |
@@ -610,7 +621,7 @@ The `target` key in a modulation rule is a string composed of dot-separated part
 
 | Target Category | Format | Example | Notes |
 | :--- | :--- | :--- | :--- |
-| **Wave** | `<channel>.<wave_index>.<parameter>` | `left.0.frequency` | **Special:** `gate` is a virtual boolean parameter available for logic. **Harmonics:** Individual harmonics are targeted via `h1_amp` through `h16_amp`. |
+| **Wave** | `<channel>.<wave_index>.<parameter>` | `left.0.frequency` | **Special:** `gate` is a virtual boolean parameter available for logic. `filter_formant_vowel` modulates the vowel shape (0.0-1.0). **Harmonics:** Individual harmonics are targeted via `h1_amp` through `h16_amp`. |
 | **Master Audio** | `Master.<parameter>` | `Master.pan_offset` | **Valid Parameters:** `left_max_vol`, `left_min_vol`, `right_max_vol`, `right_min_vol`, `left_amplitude`, `right_amplitude`, `ambient_amplitude`, `stereo_width`, `pan_offset`, `panning_law`, `ambient_panning_link_enabled`, `spatial_phase_offset`, `safety_attack_time`. |
 | **Volume Ramping**| `Ramping.<parameter>` | `Ramping.ramp_up_time` | |
 | **Internal Loop** | `Loop.<parameter>` | `Loop.time_s` | |
