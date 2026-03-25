@@ -1,4 +1,4 @@
-### **AEB Scene File: Technical Specification v2.7.0**
+### **AEB Scene File: Technical Specification v2.8.0**
 
 #### **I. Document Purpose**
 
@@ -36,14 +36,15 @@ This is the most critical concept to understand when designing a scene. AEB's en
     *   `System LFOs`: Provide rhythmic pulses to modulate parameters like `amplitude` or `frequency`. They create a "beat" or "pulse" but not a sensation of directional travel.
     *   `Internal: Drift`: A smooth, organic, non-repeating signal (1D Gradient Noise). Ideal for modulating filters or panning to mimic natural, breathing motion.
     *   `Internal: Time`: A slow-moving ramp, perfect for gradually increasing the intensity or speed of an effect over a long period.
-    *  `Internal: Tension`: A physics-derived value representing skin stretch (static friction).
+    *   `Internal: Tension`: A physics-derived value representing skin stretch (static friction).
     *   `Internal: Shear`: A physics-derived value representing directional drag.
     *   **`Internal: Adhesion Snap`**: A physics-derived transient representing "stiction" breakaway. Creates a sharp "pluck" or "crunch" when resuming motion after a pause.
     *   `Internal: System Excitation`: A physics-derived value representing the "heat" or intensity of the current session, used for long-term evolution.
-	*   **`Internal: Spatial Heat`**: A localized memory value representing how much the *current specific position* on the device has been rubbed/stimulated recently. Simulates friction burn or soreness.
+    *   **`Internal: Spatial Heat`**: A localized memory value representing how much the *current specific position* on the device has been rubbed/stimulated recently. Simulates friction burn or soreness.
     *   `Internal: Kinetic Stress`: A fast-acting signal representing "friction" or mechanical load, spiking during sudden acceleration or rough handling.
     *   `Internal: Kinetic Impact`: A physics-derived signal representing the collision force when motion hits the mechanical limits (0.0 or 1.0) with velocity. Creates "thud" or "wall" sensations.
     *   `Internal: Transient Impulse`: A physics-derived ripple/impact signal that triggers on jolt/acceleration spikes.
+    *   **`Internal: Rhythmic Trance`**: A behavioral signal that rises toward 1.0 when motion maintains a steady, predictable rhythm, and falls to 0.0 when erratic.
     *   **`Internal: Spatial Texture`**: A signal oscillating based on **distance traveled**, not time. It simulates physical surface topology (ridges, bumps) using either procedural waveforms or a custom-drawn map.
     *   `Primary Motion: Velocity`: A continuous signal representing the speed of the sweep, allowing for effects that react differently to going down vs. going up.
     *   `Primary Motion: Direction`: A stateful signal (Uni/Bi) indicating the *current direction of travel*. Perfect for simulating Anisotropic Haptics (textures that feel different when moving forward vs. reverse, even at very slow speeds).
@@ -151,6 +152,7 @@ For the purposes of all positional calculations, the coordinate system is consis
 | **`Internal: Adhesion Snap`**                  | **Stiction / Pluck.**                | The sharp transient created by breaking static friction after a pause. Creates a "crunch" or "pop" at turnarounds. Modulate `adhesion_snap_magnitude` to control intensity. |
 | **`Internal: Spatial Heat`**                   | **Localized Soreness / Burn.**       | Use `Additive` modulation to boost intensity or sharpness *only* at spots that have been rubbed repeatedly. |
 | **`Internal: Spatial Heat` (Inverse)**         | **Localized Numbing.**               | Use `Multiplicative` modulation (negative amount) to reduce sensitivity at over-stimulated spots. |
+| **`Internal: Rhythmic Trance`**                | **Entrainment / Flow State.**        | Modulate parameters to change upon reaching rhythmic consistency. Breaks (shatters) if the rhythm is lost. |
 | **Beat Frequencies**<br>(`freq_1` vs `freq_2`) | **Vibration, Throbbing, Wobble.**    | **Primary method for creating vibration**. Use two `sine` waves with a small frequency difference (e.g., 400 Hz and 415 Hz).                                              |
 | **Filter `type` & `cutoff_frequency`**         | **Tone, Brightness, Muffled/Sharp.** | **`lowpass`:** Duller, 'thumpier'. **`highpass`:** Thinner, 'hissier'. **`formant`:** Biological, hollow, wet. Modulating `cutoff_frequency` creates "wah-wah" (LP/HP) or changes "throat size" (Formant). |
 
@@ -482,6 +484,17 @@ Used to tune the `Internal: Transient Impulse` source, which simulates a damped 
 | **`impulse_damping`** | float | `2.0` | Yes | Damping coefficient. Controls how fast the ripple fades out. |
 | **`impulse_input_gain`** | float | `1.0` | Yes | Input sensitivity. How strongly the system reacts to Jolt/Impact. |
 
+##### **Rhythmic Entrainment (Cadence Lock)**
+Used to tune the `Internal: Rhythmic Trance` source, which monitors the temporal consistency of Primary Motion.
+
+| Key | Type | Default | Modulatable | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| **`trance_memory_strokes`** | integer | `4` | Yes | Number of half-sweeps used to calculate variance. |
+| **`trance_tolerance_pct`** | float | `0.15`| Yes | Allowed % deviation from mean duration to maintain lock. |
+| **`trance_immersion_rate`** | float | `2.0` | Yes | Seconds of perfect lock required to reach 1.0 output. |
+| **`trance_shatter_rate`** | float | `0.5` | Yes | Seconds required to return to 0.0 when rhythm is broken. |
+| **`trance_timeout_factor`** | float | `1.5` | Yes | Multiplier of mean duration before a pause breaks the trance. |
+
 ---
 
 #### **XVII. Primary Motion Analysis**
@@ -646,6 +659,7 @@ A list of rule objects that define the scene's internal logic.
 | **`Internal: Directional Bias`**    | `0.0` to `1.0`          | A normalized signal representing directional weight. `0.5` is neutral. If `motion_directional_bias > 0`, approaches `1.0` on Extension and `0.0` on Return. Tuned by `motion_directional_bias`. |
 | **`Internal: Transient Impulse`**   | `0.0` to `1.0`          | A physics-based "ripple" signal that triggers on jolt/impact. Tuned by `impulse_...` parameters. |
 | **`Internal: Kinetic Impact`**      | `0.0` to `1.0`          | A physics-based signal representing collision forces at the motion limits (0.0/1.0). Tuned by `impact_...` parameters. |
+| **`"Internal: Rhythmic Trance"`**   | `0.0` to `1.0`          | Represents rhythmic consistency. Rises towards 1.0 when motion is steady and predictable; falls to 0.0 when erratic or paused. Tuned by `trance_...` parameters. |
 | `"State: <variable_name>"`          | Any float               | A custom variable set and modified by other modulation rules. |
 | `"Hotkey: <name>"`                  | `0.0` / `1.0`           | The on/off state of a scene-specific hotkey. |
 | `"Primary Motion: Position"`        | `0.0` to `1.0`          | The final, authoritative `0.0-1.0` signal that is actively driving the Global Panner, regardless of which input source has priority. |
@@ -670,7 +684,7 @@ The `target` key in a modulation rule is a string composed of dot-separated part
 | **Internal Loop** | `Loop.<parameter>` | `Loop.time_s` | |
 | **Zonal** | `Zonal.<parameter>` | `Zonal.pressure` | |
 | **Motion Feel** | `MotionFeel.<Axis>.<parameter>` | `MotionFeel.L1.amount` | |
-| **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia`, `motion_cycle_hysteresis`, `motion_directional_bias`, and all `vas_`, `impulse_`, `motion_`, `somatic_`, `impact_`, `adhesion_` and `spaptial_heat` parameters, `spatial_texture_density`, and `spatial_texture_waveform`. |
+| **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia`, `motion_cycle_hysteresis`, `motion_directional_bias`, and all `vas_`, `impulse_`, `motion_`, `somatic_`, `impact_`, `adhesion_`, `spatial_heat`, and `trance_` parameters, `spatial_texture_density`, and `spatial_texture_waveform`. |
 | **System LFO** | `System LFO.<lfo_name>.<parameter>` | `System LFO.Heartbeat.frequency` | |
 | **Internal Driver** | `Internal: Primary Motion Driver.value` | `Internal: Primary Motion Driver.value` | |
 | **Scene Transition**| `Scene.TransitionTo.<playlist_index>` | `Scene.TransitionTo.2` | |
