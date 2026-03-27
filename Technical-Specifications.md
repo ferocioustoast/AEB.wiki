@@ -1,4 +1,4 @@
-### **AEB Scene File: Technical Specification v2.8.0**
+### **AEB Scene File: Technical Specification v2.9.0**
 
 #### **I. Document Purpose**
 
@@ -33,7 +33,7 @@ This is the most critical concept to understand when designing a scene. AEB's en
     *   **`Internal: Primary Motion Driver`**: A special, high-priority modulation target that allows a scene's internal logic to temporarily override all other inputs and seize control of the main panner.
 
 2.  **Modulating Sources:** These signals **do not create movement on their own**. Instead, they **modify the parameters** of the audio generators or other system components. Examples include:
-    *   `System LFOs`: Provide rhythmic pulses to modulate parameters like `amplitude` or `frequency`. They create a "beat" or "pulse" but not a sensation of directional travel.
+    *   `System LFOs`: Provide rhythmic pulses (either at a fixed tempo or synchronized to physical motion) to modulate parameters like `amplitude` or `frequency`. They create a "beat" or "pulse" but not a sensation of directional travel.
     *   `Internal: Drift`: A smooth, organic, non-repeating signal (1D Gradient Noise). Ideal for modulating filters or panning to mimic natural, breathing motion.
     *   `Internal: Time`: A slow-moving ramp, perfect for gradually increasing the intensity or speed of an effect over a long period.
     *   `Internal: Tension`: A physics-derived value representing skin stretch (static friction).
@@ -186,6 +186,14 @@ The `formant` filter type allows the system to simulate biological resonance by 
 | **Vowel Morph** | `filter_formant_vowel` (0.0 - 1.0) | Interpolates between vowel shapes. <br> **0.0:** Deep, hollow "U" / "O". <br> **0.5:** Open "A". <br> **1.0:** Tight, buzzy "E" / "I". |
 | **Formant Shift** | `filter_cutoff_frequency` (Hz) | Scales the size of the vocal tract. <br> **< 1000Hz:** "Giant", deep throat, chesty resonance. <br> **1000Hz:** Neutral/Human. <br> **> 1000Hz:** "Chipmunk", small, tight resonance. |
 | **Formant Intensity** | `filter_resonance_q` | Controls the "singing" quality of the filter. High values make the vowel distinct; low values make it subtle and muffled. |
+
+##### **Phase-Locked Modulation Patterns**
+*   **Rhythmic Expansion (The "Lung" Effect):**
+    Create a System LFO, set its mode to **"Sync to Motion"**, and set the **Multiplier** to `1.0`. In the Modulation Matrix, map this LFO's Unipolar output to the `amplitude` of a low-frequency (e.g., 200Hz) Sine wave. The base pressure will expand and contract in time with the motion.
+*   **Dynamic Grip:**
+    Using the same synced LFO, map its output to the `filter_cutoff_frequency` of a texture layer. This simulates a "squeezing" sensation that tightens and loosens in perfect sync with the rhythmic motion.
+*   **Excitation Panting:**
+    Set a Modulation Matrix rule: `Internal: System Excitation` -> `System LFO.<name>.sync_multiplier` (Amount: `2.0`). As the session continues, the "breathing" rhythm naturally doubles in speed relative to the sweep.
 
 ---
 
@@ -457,7 +465,7 @@ Used to tune the `Internal: Spatial Heat` source, which tracks localized sensiti
 | **`spatial_heat_smoothing`** | float | `0.1` | Yes | Output lag to prevent stepped modulation values as motion transitions between thermal zones. |
 
 ##### **Kinetic Impact (Collision Physics)**
-Used to tune the `Internal: Kinetic Impact` source, which simulates the physical collision when hitting the top or bottom of the stroke.
+Used to tune the `Internal: Kinetic Impact` source, which simulates the physical collision when hitting the top or bottom of the motion.
 
 | Key | Type | Default | Modulatable | Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -489,7 +497,7 @@ Used to tune the `Internal: Rhythmic Trance` source, which monitors the temporal
 
 | Key | Type | Default | Modulatable | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`trance_memory_strokes`** | integer | `4` | Yes | Number of half-sweeps used to calculate variance. |
+| **`trance_memory_sweeps`** | integer | `4` | Yes | Number of half-sweeps used to calculate variance. |
 | **`trance_tolerance_pct`** | float | `0.15`| Yes | Allowed % deviation from mean duration to maintain lock. |
 | **`trance_immersion_rate`** | float | `2.0` | Yes | Seconds of perfect lock required to reach 1.0 output. |
 | **`trance_shatter_rate`** | float | `0.5` | Yes | Seconds required to return to 0.0 when rhythm is broken. |
@@ -613,15 +621,20 @@ These parameters define the behavior of the screen analysis engine. While they a
 #### **XXI. System LFOs (`system_lfos`)**
 The `system_lfos` key accepts an array of LFO Definition Objects. These are free-running, scene-level oscillators used for creating clean, rhythmic control signals. Each defined LFO automatically generates two modulation sources (`(Bipolar)` and `(Unipolar)`). All parameters of a System LFO are modulatable.
 
+System LFOs operate in two modes: **Time-Based** (a fixed frequency) or **Motion-Synced** (phase-locked to the movement). This dual capability allows for creating both static rhythms and dynamic pulses that "breathe" in time with the action. The sync engine uses a Phase-Locked Loop (PLL) with a median filter to reject timing jitter and smoothly track the tempo of the Primary Motion Source.
+
 ##### **LFO Definition Object Structure**
 
 | Key | Type | Default | Modulatable | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `"name"` | string | `"New LFO"` | No | The unique, user-facing name for this LFO. |
-| `"frequency"` | float | `1.0` | Yes | The speed of the LFO in cycles per second (Hertz). |
+| `"frequency"` | float | `1.0` | Yes | The speed of the LFO in cycles per second (Hertz). **If `sync_to_motion` is `true`, this becomes the 'Resting Frequency'** the LFO decays toward when motion stops. |
 | `"waveform"` | string | `"sine"` | Yes | The geometric shape of the LFO's wave: `sine`, `square`, `sawtooth`, `triangle`. |
 | `"phase_offset"`| float | `0.0` | Yes | Shifts the starting point of the LFO's cycle, from `0.0` to `1.0`. |
 | `"randomness"` | float | `0.0` | Yes | Mixes the clean LFO signal with a stepped random value. `0.0` = Pure LFO. |
+| **`"sync_to_motion"`** | boolean | `false` | Yes | Master switch for the Phase-Locked Loop. If `true`, the LFO's frequency is driven by motion cadence instead of the static `frequency` parameter. |
+| **`"sync_multiplier"`** | float | `1.0` | Yes | The frequency ratio relative to a full sweep. `1.0` = one LFO cycle per sweep. `2.0` = two LFO cycles per sweep. |
+| **`"sync_inertia"`** | float | `2.0` | Yes | Tracking lag in seconds. Higher values cause the LFO to take longer to adjust to new tempos, simulating momentum or biological recovery time. |
 
 ---
 
@@ -685,7 +698,7 @@ The `target` key in a modulation rule is a string composed of dot-separated part
 | **Zonal** | `Zonal.<parameter>` | `Zonal.pressure` | |
 | **Motion Feel** | `MotionFeel.<Axis>.<parameter>` | `MotionFeel.L1.amount` | |
 | **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia`, `motion_cycle_hysteresis`, `motion_directional_bias`, and all `vas_`, `impulse_`, `motion_`, `somatic_`, `impact_`, `adhesion_`, `spatial_heat`, and `trance_` parameters, `spatial_texture_density`, and `spatial_texture_waveform`. |
-| **System LFO** | `System LFO.<lfo_name>.<parameter>` | `System LFO.Heartbeat.frequency` | |
+| **System LFO** | `System LFO.<lfo_name>.<parameter>` | `System LFO.Heartbeat.frequency` | **Valid Parameters:** `frequency`, `phase_offset`, `randomness`, `sync_to_motion`, `sync_multiplier`, `sync_inertia`. |
 | **Internal Driver** | `Internal: Primary Motion Driver.value` | `Internal: Primary Motion Driver.value` | |
 | **Scene Transition**| `Scene.TransitionTo.<playlist_index>` | `Scene.TransitionTo.2` | |
 | **Meta-Modulation**| `modulation_matrix.<rule_index>.<parameter>` | `modulation_matrix.3.enabled` | |
