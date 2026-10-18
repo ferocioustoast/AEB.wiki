@@ -601,7 +601,7 @@ This scene demonstrates the **System Excitation** source, which mimics biologica
 
 ### How It Works
 A base `sine` wave provides the main sensation.
-*   **The Effect:** A "Wobble" LFO is configured but starts with `depth: 0.0`, so it has no effect.
+*   **The Effect:** Each wave has a **per-wave LFO** (`6 Hz`) enabled, but its `lfo_depth` starts at `0.0`, so it has no effect.
 *   **The Logic:** As you increase the motion speed, `System Excitation` charges up. This value modulates the `lfo_depth` from `0.0` to `0.8`.
 *   **The Physics:** We configure a fast buildup (30s) and a specific **Cooldown Hold** (5s).
 
@@ -627,14 +627,11 @@ A base `sine` wave provides the main sensation.
         ]
     },
     "sound_waves": {
-        "left": [ { "type": "sine", "frequency": 600.0, "amplitude": 0.8, "lfo_enabled": true, "lfo_depth": 0.0 } ],
-        "right": [ { "type": "sine", "frequency": 600.0, "amplitude": 0.8, "lfo_enabled": true, "lfo_depth": 0.0 } ],
-        "ambient": []
-    },
-    "system_lfos": [
-        { "name": "Wobble", "frequency": 6.0, "waveform": "sine" }
-    ],
-    "somatic_excitation_buildup_s": 30.0,
+    "left": [ { "type": "sine", "frequency": 600.0, "amplitude": 0.8, "lfo_enabled": true, "lfo_frequency": 6.0, "lfo_depth": 0.0 } ],
+    "right": [ { "type": "sine", "frequency": 600.0, "amplitude": 0.8, "lfo_enabled": true, "lfo_frequency": 6.0, "lfo_depth": 0.0 } ],
+    "ambient": []
+  },
+  "somatic_excitation_buildup_s": 30.0,
     "somatic_excitation_decay_s": 10.0,
     "somatic_excitation_cooldown_s": 5.0,
     "modulation_matrix": [
@@ -643,8 +640,16 @@ A base `sine` wave provides the main sensation.
             "source": "Internal: System Excitation",
             "target": "left.0.lfo_depth",
             "amount": 0.8,
-            "mode": "set",
-            "comment": "Sets LFO depth based on Excitation level."
+            "mode": "additive",
+            "comment": "Additive from a base of 0.0 so the wobble depth tracks the Excitation level instead of jumping to a fixed value."
+        },
+        {
+            "enabled": true,
+            "source": "Internal: System Excitation",
+            "target": "right.0.lfo_depth",
+            "amount": 0.8,
+            "mode": "additive",
+            "comment": "Same as the left channel so both channels wobble together."
         }
     ]
 }
@@ -841,14 +846,16 @@ This scene uses **Internal: Tension** to simulate dragging a heavy object.
             "source": "Internal: Tension",
             "target": "left.1.amplitude",
             "amount": 1.0,
-            "mode": "set"
+            "mode": "additive",
+            "comment": "Additive from a base of 0.0 so the friction layer swells with Tension and dips to silence at the turnarounds."
         },
         {
             "enabled": true,
             "source": "Internal: Tension",
             "target": "right.1.amplitude",
             "amount": 1.0,
-            "mode": "set"
+            "mode": "additive",
+            "comment": "Same as the left channel."
         }
     ]
 }
@@ -868,7 +875,7 @@ This scene demonstrates how to manually utilize the **Bipolar** nature of the `V
 ### How It Works
 A textured `sawtooth` wave is used with a Lowpass filter enabled.
 *   **Rule 1 (The Filter):** Targets `filter_cutoff`. Since `V-A0` goes negative on insertion, adding it to the cutoff *subtracts* frequency, creating a muffling effect as you push in.
-*   **Rule 2 (The Boost):** Targets `amplitude`. We set `clamp_min` to `0.0`. This ignores the negative insertion path entirely, and only boosts the volume during the positive withdrawal path.
+*   **Rule 2 (The Boost):** Targets `amplitude`. We set `clamp_min` to `0.5` (the wave's base amplitude). This ignores the negative insertion path entirely, and only boosts the volume during the positive withdrawal path. Clamping to the base (rather than `0.0`) keeps the wave at its normal level on insertion instead of canceling it.
 
 ### How to Use
 1.  Load the scene and **start the Internal Loop**.
@@ -941,8 +948,8 @@ A textured `sawtooth` wave is used with a Lowpass filter enabled.
             "target": "left.0.amplitude",
             "amount": 0.5,
             "mode": "additive",
-            "clamp_min": 0.0,
-            "comment": "UNIPOLAR: Clamp Min 0.0 ensures we only boost volume on Withdrawal (Positive)."
+            "clamp_min": 0.5,
+            "comment": "Clamp Min = base amplitude (0.5) so insertion keeps the base level; only Withdrawal (Positive) boosts volume."
         },
         {
             "enabled": true,
@@ -950,8 +957,8 @@ A textured `sawtooth` wave is used with a Lowpass filter enabled.
             "target": "right.0.amplitude",
             "amount": 0.5,
             "mode": "additive",
-            "clamp_min": 0.0,
-            "comment": "UNIPOLAR: Clamp Min 0.0 ensures we only boost volume on Withdrawal (Positive)."
+            "clamp_min": 0.5,
+            "comment": "Same as the left channel."
         }
     ]
 }
@@ -1024,16 +1031,16 @@ This scene demonstrates the two physics engines working in tandem to simulate a 
             "source": "Internal: Transient Impulse",
             "target": "ambient.0.amplitude",
             "amount": 1.0,
-            "mode": "set",
-            "comment": "Maps the physics ripple to the chassis sound."
+            "mode": "additive",
+            "comment": "Additive from a base of 0.0 so the chassis rings in proportion to the impact instead of a fixed level."
         },
         {
             "enabled": true,
             "source": "Primary Motion: Speed",
             "target": "Master.spatial_phase_offset",
             "amount": -0.4,
-            "mode": "set",
-            "comment": "Negative offset TEARS the sensation apart at high speeds."
+            "mode": "additive",
+            "comment": "Additive from a base of 0.0 so the tear scales with speed (negative offset = anti-phase pulling apart)."
         }
     ]
 }
