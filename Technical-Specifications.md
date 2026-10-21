@@ -1,4 +1,4 @@
-### **AEB Scene File: Technical Specification v2.12**
+### **AEB Scene File: Technical Specification v2.13**
 
 #### **I. Document Purpose**
 
@@ -93,7 +93,7 @@ The following parameters are **intentionally excluded** from real-time modulatio
 | Excluded Parameter(s) | Rationale for Exclusion |
 | :--- | :--- |
 | **Waveform `type`** | **Safety Critical.** Modulating a generator's core synthesis algorithm in the audio thread risks phase discontinuities, which can manifest as dangerous, high-voltage audio clicks. The safe method to switch textures is to use multiple waves and modulate their `gate` or `amplitude`. A generator's core algorithm is a static **definition** and is not modulatable. |
-| **Complex Objects** (`positional_mapping`, `spatial_mapping`, `positional_ambient_mapping`, `loop_ranges`, `spatial_texture_map_custom`) | **Architectural Limitation.** The engine is not designed to safely modify the structure of complex objects (dictionaries, lists of lists) in a real-time loop. |
+| **Complex Objects** (`positional_mapping`, `spatial_mapping`, `spatial_frequency_map`, `spatial_filter_map`, `spatial_morph_map`, `positional_ambient_mapping`, `loop_ranges`, `spatial_texture_map_custom`) | **Architectural Limitation.** The engine is not designed to safely modify the structure of complex objects (dictionaries, lists of lists) in a real-time loop. |
 | **One-Shot Timer Triggers** (`delay_...` params) | **System Stability.** Modulating these parameters would risk spawning an uncontrollable number of `threading.Timer` objects, leading to resource exhaustion and critical application failure. |
 | **File Paths** (`sampler_filepath`) | **Performance Critical.** Modulating a file path would require the real-time engine to perform blocking I/O operations (filesystem checks, cache lookups), which would cause catastrophic audio stuttering. |
 
@@ -270,6 +270,9 @@ Contains `"left"`, `"right"`, and `"ambient"` keys, each holding an array of Wav
 | `soloed`                    | boolean | `false`                               | No          | If `true`, only soloed waves will be heard.                                                                                                                                                                                                                                                                                                                                                                                       |
 | `pan`                       | float   | (Omitted; Hard-panned to its channel) | Yes         | For Moving Layers, sets the initial stereo position. For Zonal Layers, sets the stereo anchor point.<br><br>(OMITTED KEY): The wave is hard-panned to the channel it resides in. A wave in the "left" array will be 100% Left. A wave in the "right" array will be 100% Right.<br><br>**`pan`: -1.0 to 1.0:** Explicitly sets the pan position. pan: -1.0 is functionally identical to omitting the key on a `left` channel wave. |
 | `spatial_mapping`           | object  | `null`                                | Yes         | If enabled, designates this wave as a Zonal Layer. See Section XII.                                                                                                                                                                                                                                                                                                                                                               |
+| `spatial_frequency_map`     | object  | `null`                                | No          | A position-locked frequency curve. `{"enabled": true, "curve": [[position, hz], ...]}`. Curve Y is absolute Hz (20.0-20000.0), applied as a ratio to the wave's base frequency after matrix rules and the wave LFO. Works in any panning law. See Section XII. |
+| `spatial_filter_map`        | object  | `null`                                | No          | A position-locked filter cutoff curve. Curve Y is absolute Hz (20.0-20000.0). Requires the wave's filter to be enabled. Applied after matrix rules and the wave LFO. See Section XII. |
+| `spatial_morph_map`         | object  | `null`                                | No          | A position-locked bipolar `shape_morph` offset. Curve Y is -1.0 to 1.0; the value is added to the current `shape_morph` and clamped. Applied after matrix rules and the wave LFO. See Section XII. |
 | `comment`                   | string  | `""`                                  | No          | A non-functional text field for notes.                                                                                                                                                                                                                                                                                                                                                                                            |
 | `harmonics`                 | array   | `[1.0, 0.0...]`                       | Yes*        | For `additive` type only. A list of exactly 16 float values (0.0-1.0). **No objects/dictionaries.** Frequency is fixed integer multiples. Individual harmonics are targetable via h1_amp through h16_amp.                                                                                                                                                                                                                         |
 | `additive_waveform`         | string  | `"sine"`                              | Yes         | For `additive` type only. The base shape for each harmonic.                                                                                                                                                                                                                                                                                                                                                                       |
@@ -300,6 +303,32 @@ The `"spatial_mapping"` object contains the following keys:
 | `"right_curve"` | array   | An array of `[position, channel_gain]` points for the Right channel.                        |
 
 The format for the curve arrays is identical to the main Motion Mapper (see Section XIV).
+
+##### **Position-Locked Maps (`spatial_frequency_map`, `spatial_filter_map`, `spatial_morph_map`)**
+
+Independently of the volume curves above, every wave can carry up to three **Position-Locked Maps** that lock synthesis parameters to motion position. They apply to any wave (Moving or Zonal), ignore the panning law, and do **not** require `spatial_mapping` to be enabled. Edit them from the inspector's **Spatial Mapping / Position-Locked Maps** panel (one checkbox + edit button per mapping).
+
+| Key                        | Type   | Description                                                                    |
+| :------------------------- | :----- | :----------------------------------------------------------------------------- |
+| `spatial_frequency_map`    | object | Locks `frequency` to position. Curve Y is absolute Hz (20.0-20000.0).          |
+| `spatial_filter_map`       | object | Locks `filter_cutoff_frequency` to position. Curve Y is absolute Hz (20.0-20000.0). Requires `filter_enabled`. |
+| `spatial_morph_map`        | object | Offsets `shape_morph` by position. Curve Y is bipolar (-1.0 to 1.0).            |
+
+Each map object contains:
+
+| Key           | Type    | Description                                                  |
+| :------------ | :------ | :----------------------------------------------------------- |
+| `"enabled"`   | boolean | Master switch for this map.                                  |
+| `"curve"`     | array   | An array of `[position, value]` points (position 0.0-1.0).   |
+
+Behavior notes:
+
+*   The maps are the **final stage** of the parameter chain: they apply after matrix rules, motion-feel, and the wave LFO.
+*   The frequency and filter maps are **multiplicative** against the already-modulated value. The curve stores absolute Hz, which is baked into a ratio against the wave's configured `frequency` (or `sampler_frequency` for samplers) / `filter_cutoff_frequency`. LUTs are rebuilt whenever the wave's settings change, so edits apply live.
+*   The morph map is a **bipolar offset**: its curve value (-1.0 to 1.0) is added to the wave's current `shape_morph` (including the Shapes Mix slider and any matrix/LFO modulation) and the result is clamped to -1.0..1.0.
+*   Scalar maps are indexed by the raw motion position. The `spatial_phase_offset` shear only affects the volume curves, not the parameter maps.
+*   These objects cannot be Modulation Matrix targets (see Section V); edit them via the inspector's **Spatial Mapping / Position-Locked Maps** panel.
+*   For samplers with `sampler_frequency: 0.0` (auto/scrub pitch), the frequency map sets an absolute effective playback frequency in Hz.
 
 ---
 
