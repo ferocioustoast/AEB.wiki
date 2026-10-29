@@ -1,4 +1,4 @@
-### **AEB Scene File: Technical Specification v2.14**
+### **AEB Scene File: Technical Specification v2.15**
 
 #### **I. Document Purpose**
 
@@ -277,7 +277,7 @@ Contains `"left"`, `"right"`, and `"ambient"` keys, each holding an array of Wav
 | `filter_resonance_q`        | float   | `0.707`                               | Yes         | The 'peak' or 'sharpness' of the filter. In `formant` mode, acts as **Formant Intensity**. In `comb` mode, acts as the feedback/feed-forward amount (hard-clamped to 0.95).                                                                                                                                                                                                                                                      |
 | `filter_formant_vowel`      | float   | `0.0`                                 | Yes         | Only used if `filter_type` is `formant`. Morph position (0.0-1.0) between vowel states (U -> O -> A -> E -> I).                                                                                                                                                                                                                                                                                                                   |
 | `filter_mix`                | float   | `1.0`                                 | Yes         | Wet/dry blend for **all** filter types. `1.0` = fully filtered, `0.0` = dry bypass. Use it to dial back a strong filter without switching it off.                                                                                                                                                                                                                                                                                |
-| `filter_delay_ms`           | float   | `5.0`                                 | Yes         | Only used if `filter_type` is `comb`. The delay line length in ms (0-50). When `> 0` it overrides the cutoff-derived delay; `0.0` derives the delay from `filter_cutoff_frequency`.                                                                                                                                                                                                                                              |
+| `filter_delay_ms`           | float   | `0.0`                                 | Yes         | Only used if `filter_type` is `comb`. The delay line length in ms (0-50). When `> 0` it overrides the cutoff-derived delay; `0.0` derives the delay from `filter_cutoff_frequency`.                                                                                                                                                                                                                                              |
 | `comb_feedforward`          | boolean | `false`                               | No          | Only used if `filter_type` is `comb`. `false` = feedback comb (resonant, plucked-string character); `true` = feed-forward comb (gentler, flanger/"jet" character).                                                                                                                                                                                                                                                              |
 | `ads_attack_time`           | float   | `0.0`                                 | Yes         | Time in seconds for the sound to reach full volume. Use small values (e.g., 0.05) on Zonal Layers to prevent "thumping".                                                                                                                                                                                                                                                                                                          |
 | `ads_decay_time`            | float   | `0.0`                                 | Yes         | Time in seconds to fall to the sustain level.                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -698,7 +698,36 @@ System LFOs operate in two modes: **Time-Based** (a fixed frequency) or **Motion
 
 ---
 
-#### **XXII. Modulation Matrix (`modulation_matrix`)**
+#### **XXII. Motion Sequencers (`motion_sequencers`)**
+The `motion_sequencers` key accepts an array of Motion Sequencer Definition Objects. Unlike System LFOs (which run on a free clock), Motion Sequencers are **sweep-clocked**: they advance once per motion **turnaround** (each direction reversal of the Primary Motion), letting you author patterns that are locked to the physical rhythm instead of wall-clock time. Each defined sequencer automatically generates two modulation sources (`(Bipolar)` and `(Unipolar)`).
+
+A sequencer runs in one of two modes:
+
+*   **`wrap`** — a continuous oscillator whose phase advances one half-cycle per turnaround. A `period_sweeps` of `1.0` therefore completes a full cycle every two sweeps (one there-and-back).
+*   **`step`** — a stepped sequence that advances one entry of its `step_values` array per turnaround, progressing according to `step_mode`.
+
+A sequencer is considered "active" while motion sources are in use and a turnaround has occurred within the last ~1.5 s. When motion stops, its output follows `inactive_behavior` (see below), so patterns can either latch on their last value or reset cleanly.
+
+##### **Motion Sequencer Definition Object Structure**
+
+| Key | Type | Default | Modulatable | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `"name"` | string | `"New Sequencer"` | No | The unique, user-facing name for this sequencer. |
+| `"mode"` | string | `"wrap"` | No | `wrap` (continuous oscillator) or `step` (stepped sequence). |
+| `"waveform"` | string | `"sine"` | No | Shape used in `wrap` mode: `sine`, `square`, `sawtooth`, `triangle`. |
+| `"period_sweeps"` | float | `1.0` | Yes | `wrap` mode only. Number of sweeps across a full cycle. `1.0` = one cycle every two sweeps (one there-and-back); `2.0` = one cycle every four sweeps. |
+| `"step_values"` | array of floats | `[0.0, 1.0]` | No | `step` mode only. The values (`0.0`-`1.0`) stepped through, one per turnaround. |
+| `"step_mode"` | string | `"forward"` | No | `step` mode progression: `forward`, `reverse`, `pingpong`, `random`. |
+| `"clock_source"` | string | `"turnaround"` | No | Timing reference: `turnaround` (advance on each direction reversal), `time` (advance on a fixed clock), or `either` (turnaround while moving, falling back to the fixed clock while idle — but only when `inactive_behavior` is `free_run`; `hold`/`freeze` still take precedence). |
+| `"clock_period_s"` | float | `1.0` | Yes | Seconds per advance when `clock_source` is `time` (or the fallback for `either`). |
+| `"phase_offset"` | float | `0.0` | Yes | Shifts the starting point of the pattern, from `0.0` to `1.0`. |
+| `"depth"` | float | `1.0` | Yes | Scales the output amplitude (`0.0`-`1.0`). |
+| `"bipolar"` | boolean | `false` | No | If `true`, the source is centered: output spans `-1.0` to `1.0`. If `false`, output spans `0.0` to `1.0`. |
+| `"inactive_behavior"` | string | `"hold"` | No | What the sequencer does when motion stops: `hold` (freeze phase and hold the last output — recommended for seamless latching), `freeze` (freeze phase and output the neutral value: `0.0` bipolar / `0.5` unipolar), `free_run` (keep advancing on the time clock). |
+
+---
+
+#### **XXIII. Modulation Matrix (`modulation_matrix`)**
 A list of rule objects that define the scene's internal logic.
 
 ##### **Exhaustive List of Modulation Sources**
@@ -715,6 +744,8 @@ A list of rule objects that define the scene's internal logic.
 | `"Screen Flow: Intensity"`          | `0.0` to `1.0`          | The normalized amplitude of the dominant on-screen motion. Tuned by `screen_flow_intensity_...` parameters.                      |
 | **`"System LFO: <name> (Bipolar)"`** | `-1.0` to `1.0`         | The bipolar output of a configured System LFO. Ideal for modulating parameters that have a center point, like `pan`. |
 | **`"System LFO: <name> (Unipolar)"`**| `0.0` to `1.0`          | The unipolar output of a configured System LFO. Ideal for modulating parameters that represent intensity, like `amplitude`. |
+| **`"Motion Sequencer: <name> (Bipolar)"`** | `-1.0` to `1.0`   | The bipolar output of a configured Motion Sequencer. Advances once per motion turnaround, so patterns stay locked to the sweep rhythm. Ideal for centered parameters like `pan`. |
+| **`"Motion Sequencer: <name> (Unipolar)"`**| `0.0` to `1.0`    | The unipolar output of a configured Motion Sequencer. Advances once per motion turnaround. Ideal for intensity parameters like `amplitude`. |
 | `"Internal: Loop"`                  | `0.0` to `1.0`          | The output of the internal automatic motion generator. Tuned by `loop_...` parameters.                                         |
 | `"Internal: Time"`                  | `0.0` to `1.0`          | A simple sawtooth wave that loops. Tuned by `internal_time_period_s`.                                                          |
 | `"Internal: Random"`                | `0.0` to `1.0`          | A random value. Tuned by `internal_random_rate_hz`.                                                                            |
@@ -759,6 +790,7 @@ The `target` key in a modulation rule is a string composed of dot-separated part
 | **Motion Feel** | `MotionFeel.<Axis>.<parameter>` | `MotionFeel.L1.amount` | |
 | **Source Tuning** | `Source Tuning.<parameter>` | `Source Tuning.internal_drift_speed` | Includes `input_inertia`, `motion_cycle_hysteresis`, `motion_directional_bias`, and all `vas_`, `impulse_`, `motion_`, `somatic_`, `impact_`, `adhesion_`, `spatial_heat`, and `trance_` parameters, `spatial_texture_density`, and `spatial_texture_waveform`. |
 | **System LFO** | `System LFO.<lfo_name>.<parameter>` | `System LFO.Heartbeat.frequency` | **Valid Parameters:** `frequency`, `phase_offset`, `randomness`, `sync_to_motion`, `sync_multiplier`, `sync_inertia`. |
+| **Motion Sequencer** | `Motion Sequencer.<sequencer_name>.<parameter>` | `Motion Sequencer.Stepper.step_mode` | **Valid Parameters:** `period_sweeps`, `clock_period_s`, `phase_offset`, `depth`. |
 | **Internal Driver** | `Internal: Primary Motion Driver.value` | `Internal: Primary Motion Driver.value` | |
 | **Scene Transition**| `Scene.TransitionTo.<playlist_index>` | `Scene.TransitionTo.2` | |
 | **Meta-Modulation**| `modulation_matrix.<rule_index>.<parameter>` | `modulation_matrix.3.enabled` | |
@@ -803,7 +835,7 @@ The `target` key in a modulation rule is a string composed of dot-separated part
 
 ---
 
-#### **XXIII. Scene Hotkeys (`hotkeys`)**
+#### **XXIV. Scene Hotkeys (`hotkeys`)**
 
 The top-level `hotkeys` key accepts an array of Hotkey Objects. Each object defines a named key combination that becomes available as a `Hotkey: <name>` source in the Modulation Matrix.
 
@@ -816,7 +848,7 @@ The top-level `hotkeys` key accepts an array of Hotkey Objects. Each object defi
 
 ---
 
-#### **XXIV. Live Sync: Audio Analysis Channel Structure**
+#### **XXV. Live Sync: Audio Analysis Channel Structure**
 
 The `audio_analysis_channels` key accepts an array of objects, where each object defines a separate analysis channel.
 
@@ -830,7 +862,7 @@ The `audio_analysis_channels` key accepts an array of objects, where each object
 
 ---
 
-#### **XXV. Scene Pack Format (`scene_playlist`)**
+#### **XXVI. Scene Pack Format (`scene_playlist`)**
 
 To create a self-contained, multi-scene experience, an AI should generate a single `.json` file with the following top-level structure. The keys of the `scene_playlist` object must be strings of integers (e.g., `"1"`, `"2"`) which correspond to the `index` used in `Scene.TransitionTo.index` modulation targets.
 
